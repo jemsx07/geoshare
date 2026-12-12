@@ -1,649 +1,145 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no" />
-  <title>GARUD SPY | MAP</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+    <title>GARUD SPY | MAP</title>
 
-  <!-- Fonts: Inter & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --bg: #020617;
+            --panel: rgba(15, 23, 42, 0.85);
+            --accent: #22d3ee;
+            --success: #10b981;
+            --text: #f1f5f9;
+            --text-dim: #94a3b8;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body, html { height: 100%; background: var(--bg); color: var(--text); font-family: 'Space Grotesk', sans-serif; overflow: hidden; }
+        #map { position: absolute; inset: 0; z-index: 1; background: var(--bg); }
+        
+        /* TOP BANNER */
+        .top-banner { position: fixed; top: 0; left: 0; right: 0; height: 60px; padding: 0 20px; z-index: 1000; display: flex; align-items: center; background: linear-gradient(to bottom, rgba(2,6,23,0.9), transparent); pointer-events: none; }
+        .status-pill { background: var(--panel); border: 1px solid var(--border); padding: 6px 12px; border-radius: 20px; font-size: 0.75rem; display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+        .live-dot { width: 8px; height: 8px; background: var(--success); border-radius: 50%; box-shadow: 0 0 10px var(--success); animation: blink 2s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        
+        /* HUD PANEL */
+        .hud-panel { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 450px; z-index: 1000; background: var(--panel); border: 1px solid var(--border); border-radius: 24px; padding: 20px; backdrop-filter: blur(16px); box-shadow: 0 20px 50px rgba(0,0,0,0.6); }
+        .data-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 15px; }
+        .data-box { background: rgba(255, 255, 255, 0.03); padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); }
+        .label { font-size: 0.6rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+        .value { font-family: 'JetBrains Mono', monospace; font-size: 1rem; color: var(--accent); }
+        .action-area { display: flex; align-items: center; justify-content: space-between; padding-top: 15px; border-top: 1px solid var(--border); }
+        .sync-time { font-size: 0.7rem; font-family: 'JetBrains Mono', monospace; color: var(--success); }
+        .refresh-btn { background: var(--accent); color: #021a0e; border: none; padding: 10px 18px; border-radius: 12px; font-weight: 700; font-size: 0.75rem; cursor: pointer; transition: 0.2s; text-transform: uppercase; }
+        
+        /* FOOTER */
+        footer { position: fixed; bottom: 0; left: 0; width: 100%; padding: 15px 0; background: linear-gradient(to top, rgba(2,6,23,0.95), transparent); text-align: center; z-index: 900; }
+        .footer-text { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--accent); letter-spacing: 4px; text-transform: uppercase; opacity: 0.8; text-shadow: 0 0 10px var(--accent); }
 
-  <!-- Leaflet 1.9.4 -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            bgDark: '#020617',
-            accentCyan: '#22d3ee',
-            liveGreen: '#10b981',
-            idleAmber: '#f59e0b',
-            offRose: '#f43f5e',
-          },
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
-          },
-        },
-      },
-    };
-  </script>
-
-  <style>
-    :root {
-      --bg: #020617;
-      --panel: rgba(10, 16, 30, 0.88);
-      --accent: #22d3ee;
-      --success: #10b981;
-      --amber: #f59e0b;
-      --rose: #f43f5e;
-      --border: rgba(255, 255, 255, 0.1);
-    }
-
-    * { box-sizing: border-box; }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      background: var(--bg);
-      color: #f1f5f9;
-      font-family: 'Inter', sans-serif;
-      overflow: hidden;
-    }
-
-    #map {
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-      background: var(--bg);
-    }
-
-    .glass-panel {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
-    }
-
-    /* Live indicator dot */
-    .live-dot {
-      width: 8px;
-      height: 8px;
-      background: var(--success);
-      border-radius: 50%;
-      box-shadow: 0 0 10px var(--success);
-      animation: blink 2s infinite;
-      flex-shrink: 0;
-    }
-
-    @keyframes blink {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.35; }
-    }
-
-    /* Pulsing radar marker */
-    .radar-marker-wrap {
-      position: relative;
-      width: 28px;
-      height: 28px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .radar-pulse {
-      position: absolute;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      animation: radarRipple 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
-    }
-
-    .radar-pin {
-      position: relative;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 2;
-    }
-
-    .radar-core {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-    }
-
-    .radar-label {
-      position: absolute;
-      top: -24px;
-      left: 50%;
-      transform: translateX(-50%);
-      white-space: nowrap;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-      padding: 2px 7px;
-      border-radius: 6px;
-      background: rgba(2, 6, 23, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
-      pointer-events: none;
-    }
-
-    @keyframes radarRipple {
-      0% { transform: scale(0.6); opacity: 0.85; }
-      100% { transform: scale(1.75); opacity: 0; }
-    }
-
-    /* Clean dark Leaflet popups */
-    .leaflet-popup-content-wrapper {
-      background: rgba(10, 16, 30, 0.96) !important;
-      color: #f1f5f9 !important;
-      backdrop-filter: blur(12px);
-      border: 1px solid var(--border) !important;
-      border-top: 2px solid var(--accent) !important;
-      border-radius: 14px !important;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75) !important;
-      padding: 0 !important;
-    }
-    .leaflet-popup-content {
-      margin: 0 !important;
-      min-width: 215px;
-    }
-    .leaflet-popup-tip {
-      background: rgba(10, 16, 30, 0.96) !important;
-    }
-    .leaflet-popup-close-button {
-      color: #94a3b8 !important;
-      top: 8px !important;
-      right: 10px !important;
-    }
-
-    /* Custom Select inside HUD */
-    .target-select {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: #f8fafc;
-      border-radius: 10px;
-      padding: 5px 10px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 12px;
-      font-weight: 600;
-      outline: none;
-      cursor: pointer;
-    }
-    .target-select:focus {
-      border-color: var(--accent);
-    }
-    .target-select option {
-      background: #0f172a;
-      color: #f8fafc;
-    }
-
-    .footer-glow {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.68rem;
-      color: var(--accent);
-      letter-spacing: 4px;
-      text-transform: uppercase;
-      opacity: 0.85;
-      text-shadow: 0 0 10px rgba(34, 211, 238, 0.65);
-    }
-  </style>
+        /* RADAR ICON */
+        .radar-pin { width: 24px; height: 24px; background: rgba(34, 211, 238, 0.2); border: 2px solid var(--accent); border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 20px var(--accent); }
+        .radar-inner { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; }
+        .leaflet-popup-content-wrapper { background: var(--panel) !important; color: white !important; backdrop-filter: blur(10px); border: 1px solid var(--border); }
+    </style>
 </head>
-<body class="select-none">
+<body>
 
-  <!-- Full-Screen Clean Satellite Map (No Sidebars, No Right Buttons, No Layer Control) -->
-  <div id="map"></div>
-
-  <!-- Minimal Top-Left Status Pill Only -->
-  <header class="fixed top-0 left-0 right-0 z-[1000] px-4 py-3.5 pointer-events-none bg-gradient-to-b from-bgDark/85 via-bgDark/30 to-transparent">
-    <div class="inline-flex items-center gap-2.5 glass-panel rounded-full px-3.5 py-2 pointer-events-auto">
-      <div id="globalDot" class="live-dot"></div>
-      <span id="globalStatus" class="font-mono text-[11px] sm:text-xs font-semibold tracking-wider text-slate-100">
-        SYSTEM_ACTIVE : CONNECTING
-      </span>
-    </div>
-  </header>
-
-  <!-- Centered Bottom Telemetry HUD -->
-  <section class="fixed bottom-11 left-1/2 -translate-x-1/2 w-[92%] max-w-[460px] z-[1000] glass-panel rounded-[22px] p-4 sm:p-5">
-    <!-- Target Switcher & Quick Links -->
-    <div class="flex items-center justify-between gap-2 mb-3">
-      <div class="flex items-center gap-2 min-w-0 flex-1">
-        <span id="hudDot" class="w-2.5 h-2.5 rounded-full bg-slate-500 flex-shrink-0"></span>
-        <select id="targetSelect" onchange="onTargetSelectChange(this.value)" class="target-select max-w-[165px] truncate">
-          <option value="">Awaiting Targets...</option>
-        </select>
-        <span id="hudBadge" class="px-2 py-0.5 rounded-full font-mono text-[9px] font-bold bg-white/10 text-slate-300 flex-shrink-0">
-          WAIT
-        </span>
-      </div>
-
-      <div class="flex items-center gap-1.5 flex-shrink-0">
-        <button id="followBtn" onclick="toggleFollow()"
-          class="px-2.5 py-1.5 rounded-lg bg-accentCyan/15 border border-accentCyan/40 font-mono text-[10px] font-semibold text-accentCyan transition active:scale-95">
-          FOLLOW
-        </button>
-        <a id="gmapsBtn" href="#" target="_blank" rel="noopener noreferrer"
-          class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 font-mono text-[10px] font-semibold text-slate-200 transition">
-          MAPS ↗
-        </a>
-      </div>
-    </div>
-
-    <!-- Coordinates Grid -->
-    <div class="grid grid-cols-2 gap-2.5 mb-3">
-      <div class="bg-white/[0.03] border border-white/[0.06] rounded-xl p-2.5">
-        <div class="text-[10px] text-slate-400 uppercase tracking-widest mb-1">Latitude</div>
-        <div id="latDisp" class="font-mono text-sm sm:text-base font-semibold text-accentCyan">0.000000</div>
-      </div>
-      <div class="bg-white/[0.03] border border-white/[0.06] rounded-xl p-2.5">
-        <div class="text-[10px] text-slate-400 uppercase tracking-widest mb-1">Longitude</div>
-        <div id="lngDisp" class="font-mono text-sm sm:text-base font-semibold text-accentCyan">0.000000</div>
-      </div>
-    </div>
-
-    <!-- Footer Action Row -->
-    <div class="flex items-center justify-between gap-3 pt-3 border-t border-white/10">
-      <div class="min-w-0">
-        <div id="syncMsg" class="font-mono text-[11px] text-liveGreen truncate">Uplink connecting...</div>
-        <div id="metaMsg" class="font-mono text-[10px] text-slate-400 mt-0.5 truncate">ACC: -- • BAT: --</div>
-      </div>
-      <button onclick="updateMap(true)"
-        class="bg-accentCyan hover:brightness-110 text-[#021a0e] font-mono font-bold text-[11px] uppercase tracking-wider px-4 py-2.5 rounded-xl transition active:scale-95 flex-shrink-0">
-        Sync Now
-      </button>
-    </div>
-  </section>
-
-  <!-- Subtle Brand Footer -->
-  <footer class="fixed bottom-0 left-0 w-full py-2.5 bg-gradient-to-t from-bgDark/95 via-bgDark/65 to-transparent text-center z-[900] pointer-events-none">
-    <div class="footer-glow">DESIGNED BY JAIMIN PARMAR</div>
-  </footer>
-
-  <script>
-    /*************************************************************************
-     * GARUD SPY | CLEAN MULTI-TARGET SATELLITE MAP
-     *************************************************************************/
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzHhjF-_78h2N3QiSAOGtF00GyUOWKxqLdkoAMp34xUMOT4VYjeJ56Ipp_ePglvLO5d/exec';
-    const POLL_MS = 10000;
-    const TARGET_COLORS = ['#22d3ee', '#10b981', '#a855f7', '#f59e0b', '#ec4899', '#38bdf8'];
-
-    // Read optional ?target= from URL (e.g., ?target=jems) to auto-focus that target
-    const urlParams = new URLSearchParams(window.location.search);
-    const requestedTarget = (urlParams.get('target') || urlParams.get('id') || '').trim().toLowerCase();
-
-    // Initialize clean Satellite Map (No layer control, no extra chrome)
-    const satelliteLayer = L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      { maxZoom: 19 }
-    );
-
-    const map = L.map('map', {
-      center: [23.0225, 72.5714],
-      zoom: 5,
-      layers: [satelliteLayer],
-      zoomControl: false,
-      attributionControl: false,
-    });
-
-    // Keep Leaflet viewport dimensions synced
-    const mapEl = document.getElementById('map');
-    if (typeof ResizeObserver !== 'undefined' && mapEl) {
-      new ResizeObserver(() => map.invalidateSize(false)).observe(mapEl);
-    }
-    window.addEventListener('resize', () => map.invalidateSize(false));
-
-    // State Stores
-    const targets = new Map();      // key -> target data
-    const mapObjects = new Map();   // key -> { marker, circle, line }
-    const trailPaths = new Map();   // key -> [[lat, lng], ...]
-    const colorMap = new Map();     // key -> hex color
-
-    let selectedKey = null;
-    let followEnabled = true;
-    let hasInitialFit = false;
-
-    function isValidCoord(lat, lng) {
-      return Number.isFinite(lat) && Number.isFinite(lng) &&
-        lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180 &&
-        !(lat === 0 && lng === 0);
-    }
-
-    function getTargetColor(key) {
-      if (!colorMap.has(key)) {
-        colorMap.set(key, TARGET_COLORS[colorMap.size % TARGET_COLORS.length]);
-      }
-      return colorMap.get(key);
-    }
-
-    function getTargetStatus(isoTime) {
-      const ts = new Date(isoTime).getTime();
-      if (!Number.isFinite(ts)) return { key: 'offline', label: 'OFFLINE', color: '#f43f5e' };
-      const ageSec = (Date.now() - ts) / 1000;
-      if (ageSec <= 120) return { key: 'live', label: 'LIVE', color: '#10b981' };
-      if (ageSec <= 900) return { key: 'idle', label: 'IDLE', color: '#f59e0b' };
-      return { key: 'offline', label: 'OFFLINE', color: '#f43f5e' };
-    }
-
-    function formatIST(isoTime) {
-      const d = new Date(isoTime);
-      if (isNaN(d.getTime())) return 'Unknown';
-      return d.toLocaleString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: true,
-      });
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (m) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
-    }
-
-    function normalizeResponse(raw) {
-      let rows = [];
-      if (Array.isArray(raw)) {
-        rows = raw;
-      } else if (raw && Array.isArray(raw.targets)) {
-        rows = raw.targets;
-      } else if (raw && raw.lat !== undefined && raw.lng !== undefined) {
-        rows = [{ ...raw, target: raw.target || raw.id || 'PRIMARY' }];
-      } else if (raw && typeof raw === 'object') {
-        rows = Object.entries(raw).map(([k, v]) => ({ target: k, ...v }));
-      }
-
-      const list = [];
-      rows.forEach((item, idx) => {
-        if (!item) return;
-        const lat = parseFloat(item.lat ?? item.latitude);
-        const lng = parseFloat(item.lng ?? item.lon ?? item.longitude);
-        if (!isValidCoord(lat, lng)) return;
-
-        const name = String(item.target || item.id || `UNIT-${idx + 1}`).trim();
-        list.push({
-          key: name.toLowerCase(),
-          name,
-          lat,
-          lng,
-          accuracy: Number(item.accuracy || 0),
-          speed: Number(item.speed || 0),
-          battery: item.battery !== undefined && item.battery !== null && item.battery !== '' ? Number(item.battery) : null,
-          time: item.time || new Date().toISOString(),
-        });
-      });
-      return list;
-    }
-
-    function createPinIcon(t, status) {
-      const c = t.color;
-      const pulseHtml = status.key === 'live'
-        ? `<div class="radar-pulse" style="background:${c}33; border:1px solid ${c}aa;"></div>`
-        : '';
-
-      return L.divIcon({
-        className: 'custom-pin-icon',
-        html: `
-          <div class="radar-marker-wrap">
-            <div class="radar-label" style="color:${c}; border-color:${c}66;">
-              <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${status.color};margin-right:4px;"></span>${escapeHtml(t.name)}
-            </div>
-            ${pulseHtml}
-            <div class="radar-pin" style="background:${c}28; border:2px solid ${c}; box-shadow:0 0 16px ${c};">
-              <div class="radar-core" style="background:${c};"></div>
-            </div>
-          </div>
-        `,
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
-        popupAnchor: [0, -16],
-      });
-    }
-
-    function buildPopup(t, status) {
-      const gmaps = `https://www.google.com/maps?q=${t.lat},${t.lng}`;
-      return `
-        <div class="p-3.5 font-sans">
-          <div class="flex items-center justify-between gap-2 pr-4 mb-2">
-            <span class="font-mono text-xs font-bold uppercase" style="color:${t.color}">${escapeHtml(t.name)}</span>
-            <span class="px-2 py-0.5 rounded-full font-mono text-[9px] font-bold"
-              style="background:${status.color}22; color:${status.color};">${status.label}</span>
-          </div>
-          <div class="font-mono text-[11px] text-slate-300 space-y-1 mb-2.5">
-            <div>LAT: <span class="text-accentCyan">${t.lat.toFixed(6)}</span></div>
-            <div>LNG: <span class="text-accentCyan">${t.lng.toFixed(6)}</span></div>
-            <div>ACC: ${t.accuracy ? '±' + Math.round(t.accuracy) + ' m' : 'N/A'}${t.battery !== null ? ' • BAT: ' + t.battery + '%' : ''}</div>
-            <div class="text-[10px] text-slate-400">${formatIST(t.time)}</div>
-          </div>
-          <a href="${gmaps}" target="_blank" rel="noopener noreferrer"
-            class="block text-center py-1.5 rounded-lg bg-accentCyan/15 border border-accentCyan/40 text-accentCyan font-mono text-[10px] font-semibold">
-            OPEN GOOGLE MAPS ↗
-          </a>
+    <div class="top-banner">
+        <div class="status-pill">
+            <div class="live-dot"></div>
+            SYSTEM_ACTIVE : TRACKING_NODE
         </div>
-      `;
-    }
+    </div>
 
-    function safeMoveTo(lat, lng, zoom) {
-      if (!isValidCoord(lat, lng)) return;
-      map.invalidateSize(false);
-      const size = map.getSize();
-      const targetZoom = zoom || Math.max(map.getZoom(), 16);
-      if (size.x > 10 && size.y > 10) {
-        map.flyTo([lat, lng], targetZoom, { duration: 0.85 });
-      } else {
-        map.setView([lat, lng], targetZoom, { animate: false });
-      }
-    }
+    <div id="map"></div>
 
-    async function updateMap(isManual = false) {
-      if (isManual) {
-        document.getElementById('syncMsg').textContent = 'Syncing uplink...';
-      }
+    <div class="hud-panel">
+        <div class="data-row">
+            <div class="data-box"><div class="label">Latitude</div><div class="value" id="latDisp">0.000000</div></div>
+            <div class="data-box"><div class="label">Longitude</div><div class="value" id="lngDisp">0.000000</div></div>
+        </div>
+        <div class="action-area">
+            <div class="sync-time" id="syncMsg">Uplink connecting...</div>
+            <button class="refresh-btn" onclick="updateMap()">Sync Now</button>
+        </div>
+    </div>
 
-      try {
-        const res = await fetch(API_URL + '?t=' + Date.now(), {
-          method: 'GET',
-          mode: 'cors',
-          credentials: 'omit',
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+    <footer>
+        <div class="footer-text">DESIGNED BY JAIMIN PARMAR</div>
+    </footer>
 
-        const raw = await res.json();
-        const items = normalizeResponse(raw);
+    <script>
+        const API_URL = 'https://script.google.com/macros/s/AKfycbzHhjF-_78h2N3QiSAOGtF00GyUOWKxqLdkoAMp34xUMOT4VYjeJ56Ipp_ePglvLO5d/exec';
 
-        if (items.length === 0) {
-          document.getElementById('globalStatus').textContent = 'SYSTEM_ACTIVE : 0 TARGETS';
-          document.getElementById('syncMsg').textContent = 'Awaiting target coordinates...';
-          document.getElementById('syncMsg').style.color = 'var(--amber)';
-          return;
-        }
+        const streetMap = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; CartoDB' });
+        const satelliteMap = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}');
 
-        let liveCount = 0;
-        items.forEach((item) => {
-          const color = getTargetColor(item.key);
-          const status = getTargetStatus(item.time);
-          if (status.key === 'live') liveCount++;
+        const map = L.map('map', { center: [0, 0], zoom: 2, layers: [satelliteMap], zoomControl: true, attributionControl: false });
+        L.control.layers({ "Satellite": satelliteMap, "Tactical": streetMap }).addTo(map);
 
-          const t = { ...item, color };
-          targets.set(t.key, t);
-
-          // Track short movement trail
-          if (!trailPaths.has(t.key)) trailPaths.set(t.key, []);
-          const path = trailPaths.get(t.key);
-          const prev = path[path.length - 1];
-          if (!prev || Math.abs(prev[0] - t.lat) > 0.00001 || Math.abs(prev[1] - t.lng) > 0.00001) {
-            path.push([t.lat, t.lng]);
-            if (path.length > 50) path.shift();
-          }
-
-          let objs = mapObjects.get(t.key);
-          if (!objs) {
-            const marker = L.marker([t.lat, t.lng], { icon: createPinIcon(t, status) }).addTo(map);
-            marker.bindPopup(buildPopup(t, status));
-            marker.on('click', () => selectTarget(t.key, false));
-
-            const circle = L.circle([t.lat, t.lng], {
-              radius: Math.max(t.accuracy || 0, 0),
-              color: t.color,
-              weight: 1,
-              fillColor: t.color,
-              fillOpacity: 0.08,
-            }).addTo(map);
-
-            const line = L.polyline(path, {
-              color: t.color,
-              weight: 2.5,
-              opacity: 0.7,
-              dashArray: '6 5',
-            }).addTo(map);
-
-            mapObjects.set(t.key, { marker, circle, line });
-          } else {
-            objs.marker.setLatLng([t.lat, t.lng]);
-            objs.marker.setIcon(createPinIcon(t, status));
-            objs.marker.setPopupContent(buildPopup(t, status));
-            objs.circle.setLatLng([t.lat, t.lng]);
-            objs.circle.setRadius(Math.max(t.accuracy || 0, 0));
-            objs.line.setLatLngs(path);
-          }
+        const customIcon = L.divIcon({
+            className: 'radar-wrapper',
+            html: '<div class="radar-pin"><div class="radar-inner"></div></div>',
+            iconSize: [24, 24], iconAnchor: [12, 12]
         });
 
-        // Select requested ?target= if found, else first available target
-        if (!selectedKey || !targets.has(selectedKey)) {
-          if (requestedTarget && targets.has(requestedTarget)) {
-            selectedKey = requestedTarget;
-          } else {
-            selectedKey = items[0].key;
-          }
+        let marker;
+
+        async function updateMap() {
+            try {
+                const res = await fetch(API_URL + "?t=" + Date.now(), {
+                    method: 'GET',
+                    mode: 'cors',
+                    credentials: 'omit'
+                });
+
+                const data = await res.json();
+                const lat = parseFloat(data.lat);
+                const lng = parseFloat(data.lng);
+                
+                // Timestamp Formatting
+                const rawTime = new Date(data.time);
+                const time = rawTime.toLocaleString('en-IN', { 
+                    day: '2-digit', 
+                    month: 'short', 
+                    year: 'numeric', 
+                    hour: '2-digit', 
+                    minute: '2-digit',
+                    hour12: true 
+                });
+
+                if (!isNaN(lat) && !isNaN(lng)) {
+                    const coords = [lat, lng];
+                    document.getElementById('latDisp').innerText = lat.toFixed(6);
+                    document.getElementById('lngDisp').innerText = lng.toFixed(6);
+                    document.getElementById('syncMsg').innerText = "SYNCED: " + time;
+                    document.getElementById('syncMsg').style.color = "var(--success)";
+
+                    if (marker) {
+                        marker.setLatLng(coords);
+                    } else {
+                        marker = L.marker(coords, { icon: customIcon }).addTo(map);
+                        map.setView(coords, 17);
+                    }
+                    map.panTo(coords);
+                    marker.bindPopup(`<b>TARGET ACQUIRED</b><br>${time}`).openPopup();
+                }
+            } catch (err) {
+                console.error("Uplink Error:", err);
+                document.getElementById('syncMsg').innerText = "UPLINK_ERROR";
+                document.getElementById('syncMsg').style.color = "#ef4444";
+            }
         }
 
-        // Update top pill
-        document.getElementById('globalStatus').textContent =
-          `SYSTEM_ACTIVE : ${targets.size} TARGET${targets.size === 1 ? '' : 'S'} (${liveCount} LIVE)`;
-
-        refreshTargetSelector();
-        updateHud();
-
-        // Initial camera focus or follow-lock
-        const active = targets.get(selectedKey);
-        if (!hasInitialFit) {
-          hasInitialFit = true;
-          if (requestedTarget && active) {
-            safeMoveTo(active.lat, active.lng, 17);
-          } else if (targets.size === 1 && active) {
-            safeMoveTo(active.lat, active.lng, 17);
-          } else {
-            const bounds = L.latLngBounds(Array.from(targets.values()).map((x) => [x.lat, x.lng]));
-            map.invalidateSize(false);
-            map.fitBounds(bounds, { padding: [70, 70], maxZoom: 16 });
-          }
-        } else if (followEnabled && active) {
-          map.panTo([active.lat, active.lng], { animate: true });
-        }
-
-        const timeLabel = new Date().toLocaleTimeString('en-IN', {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hour12: true,
-        });
-        document.getElementById('syncMsg').textContent = 'SYNCED : ' + timeLabel;
-        document.getElementById('syncMsg').style.color = 'var(--success)';
-      } catch (err) {
-        console.error('Uplink Error:', err);
-        document.getElementById('syncMsg').textContent = 'UPLINK_ERROR';
-        document.getElementById('syncMsg').style.color = 'var(--rose)';
-      }
-    }
-
-    function refreshTargetSelector() {
-      const sel = document.getElementById('targetSelect');
-      const list = Array.from(targets.values()).sort((a, b) => new Date(b.time) - new Date(a.time));
-      sel.innerHTML = list.map((t) => {
-        const st = getTargetStatus(t.time);
-        const dot = st.key === 'live' ? '●' : st.key === 'idle' ? '◐' : '○';
-        return `<option value="${escapeHtml(t.key)}" ${t.key === selectedKey ? 'selected' : ''}>${dot} ${escapeHtml(t.name.toUpperCase())}</option>`;
-      }).join('');
-    }
-
-    function updateHud() {
-      const t = selectedKey ? targets.get(selectedKey) : null;
-      if (!t) return;
-
-      const st = getTargetStatus(t.time);
-      const dot = document.getElementById('hudDot');
-      dot.style.background = st.color;
-      dot.style.boxShadow = `0 0 8px ${st.color}`;
-
-      const badge = document.getElementById('hudBadge');
-      badge.textContent = st.label;
-      badge.style.background = st.color + '22';
-      badge.style.color = st.color;
-
-      document.getElementById('latDisp').textContent = t.lat.toFixed(6);
-      document.getElementById('lngDisp').textContent = t.lng.toFixed(6);
-
-      const acc = t.accuracy ? `±${Math.round(t.accuracy)}m` : 'N/A';
-      const bat = t.battery !== null ? `${t.battery}%` : '--';
-      const spd = `${t.speed || 0} km/h`;
-      document.getElementById('metaMsg').textContent = `ACC: ${acc} • BAT: ${bat} • ${spd}`;
-      document.getElementById('gmapsBtn').href = `https://www.google.com/maps?q=${t.lat},${t.lng}`;
-    }
-
-    function onTargetSelectChange(key) {
-      if (key && targets.has(key)) {
-        selectTarget(key, true);
-      }
-    }
-
-    function selectTarget(key, fly = true) {
-      if (!targets.has(key)) return;
-      selectedKey = key;
-      refreshTargetSelector();
-      updateHud();
-
-      const t = targets.get(key);
-      if (fly) {
-        safeMoveTo(t.lat, t.lng, Math.max(map.getZoom(), 16));
-      }
-    }
-
-    function toggleFollow() {
-      followEnabled = !followEnabled;
-      const btn = document.getElementById('followBtn');
-      if (followEnabled) {
-        btn.className = 'px-2.5 py-1.5 rounded-lg bg-accentCyan/15 border border-accentCyan/40 font-mono text-[10px] font-semibold text-accentCyan transition active:scale-95';
-        const active = selectedKey ? targets.get(selectedKey) : null;
-        if (active) map.panTo([active.lat, active.lng], { animate: true });
-      } else {
-        btn.className = 'px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 font-mono text-[10px] font-semibold text-slate-400 transition active:scale-95';
-      }
-    }
-
-    // Start polling loop
-    setInterval(() => updateMap(false), POLL_MS);
-    window.addEventListener('load', () => updateMap(false));
-  </script>
+        setInterval(updateMap, 15000);
+        updateMap();
+    </script>
 </body>
 </html>
