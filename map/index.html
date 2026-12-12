@@ -1,1157 +1,649 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
-    <title>GARUD SPY | MULTI-TARGET MAP</title>
-
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-
-    <style>
-        :root {
-            --bg: #020617;
-            --panel: rgba(10, 17, 32, 0.9);
-            --panel-solid: #0a1120;
-            --accent: #22d3ee;
-            --success: #00ff9d;
-            --amber: #f59e0b;
-            --danger: #f43f5e;
-            --text: #f1f5f9;
-            --text-dim: #94a3b8;
-            --border: rgba(255, 255, 255, 0.1);
-        }
-
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-
-        body, html {
-            height: 100%;
-            background: var(--bg);
-            color: var(--text);
-            font-family: 'Space Grotesk', sans-serif;
-            overflow: hidden;
-        }
-
-        #map {
-            position: absolute;
-            inset: 0;
-            z-index: 1;
-            background: var(--bg);
-        }
-
-        /* Move Leaflet zoom slightly below top bar */
-        .leaflet-top { top: 72px; }
-        .leaflet-control-layers {
-            background: var(--panel) !important;
-            color: var(--text) !important;
-            border: 1px solid var(--border) !important;
-            border-radius: 12px !important;
-            backdrop-filter: blur(12px);
-        }
-
-        /* ===== TOP BANNER ===== */
-        .top-banner {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            padding: 12px 16px;
-            z-index: 1000;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            background: linear-gradient(to bottom, rgba(2, 6, 23, 0.94), transparent);
-            pointer-events: none;
-        }
-
-        .top-left, .top-right {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            pointer-events: auto;
-            flex-wrap: wrap;
-        }
-
-        .status-pill {
-            background: var(--panel);
-            border: 1px solid var(--border);
-            padding: 7px 14px;
-            border-radius: 999px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.72rem;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            backdrop-filter: blur(12px);
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45);
-        }
-
-        .live-dot {
-            width: 8px;
-            height: 8px;
-            background: var(--success);
-            border-radius: 50%;
-            box-shadow: 0 0 10px var(--success);
-            animation: blink 2s infinite;
-        }
-
-        @keyframes blink {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.3; }
-        }
-
-        .top-btn {
-            background: var(--panel);
-            color: var(--text);
-            border: 1px solid var(--border);
-            padding: 7px 12px;
-            border-radius: 10px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.72rem;
-            cursor: pointer;
-            backdrop-filter: blur(12px);
-            transition: 0.2s;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .top-btn:hover {
-            border-color: var(--accent);
-            color: var(--accent);
-        }
-
-        .top-btn.accent {
-            background: rgba(0, 255, 157, 0.14);
-            border-color: rgba(0, 255, 157, 0.45);
-            color: var(--success);
-        }
-
-        /* ===== TARGET SIDEBAR ===== */
-        .sidebar {
-            position: fixed;
-            top: 68px;
-            left: 16px;
-            bottom: 54px;
-            width: 300px;
-            z-index: 990;
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            backdrop-filter: blur(16px);
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            transition: transform 0.25s ease, opacity 0.25s ease;
-        }
-
-        .sidebar.collapsed {
-            transform: translateX(-330px);
-            opacity: 0;
-            pointer-events: none;
-        }
-
-        .sidebar-header {
-            padding: 14px 16px 10px;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .sidebar-title-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 10px;
-        }
-
-        .sidebar-title {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.76rem;
-            letter-spacing: 1.5px;
-            color: var(--accent);
-            text-transform: uppercase;
-        }
-
-        .search-input {
-            width: 100%;
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid var(--border);
-            color: var(--text);
-            padding: 8px 11px;
-            border-radius: 10px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.75rem;
-            outline: none;
-        }
-
-        .search-input:focus { border-color: var(--accent); }
-
-        .target-list {
-            flex: 1;
-            overflow-y: auto;
-            padding: 10px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .target-list::-webkit-scrollbar { width: 5px; }
-        .target-list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 10px; }
-
-        .target-card {
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            border-radius: 14px;
-            padding: 11px 12px;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-
-        .target-card:hover {
-            background: rgba(255, 255, 255, 0.06);
-            border-color: rgba(34, 211, 238, 0.35);
-        }
-
-        .target-card.active {
-            background: rgba(34, 211, 238, 0.1);
-            border-color: var(--accent);
-            box-shadow: 0 0 18px rgba(34, 211, 238, 0.15);
-        }
-
-        .tc-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 6px;
-        }
-
-        .tc-name-wrap {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            min-width: 0;
-        }
-
-        .tc-swatch {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            flex-shrink: 0;
-        }
-
-        .tc-name {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.84rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .badge {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.62rem;
-            padding: 2px 7px;
-            border-radius: 999px;
-            font-weight: 700;
-            letter-spacing: 0.5px;
-        }
-
-        .badge.live { background: rgba(0, 255, 157, 0.15); color: var(--success); border: 1px solid rgba(0, 255, 157, 0.35); }
-        .badge.idle { background: rgba(245, 158, 11, 0.15); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.35); }
-        .badge.offline { background: rgba(244, 63, 94, 0.15); color: var(--danger); border: 1px solid rgba(244, 63, 94, 0.35); }
-
-        .tc-coords {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.7rem;
-            color: var(--text-dim);
-            margin-bottom: 4px;
-        }
-
-        .tc-meta {
-            display: flex;
-            justify-content: space-between;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.65rem;
-            color: #64748b;
-        }
-
-        .empty-state {
-            text-align: center;
-            padding: 28px 14px;
-            color: var(--text-dim);
-            font-size: 0.8rem;
-            line-height: 1.5;
-        }
-
-        /* ===== BOTTOM TELEMETRY HUD ===== */
-        .hud-panel {
-            position: fixed;
-            bottom: 48px;
-            left: 50%;
-            transform: translateX(-50%);
-            width: min(92%, 520px);
-            z-index: 980;
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 22px;
-            padding: 14px 16px;
-            backdrop-filter: blur(16px);
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
-        }
-
-        .hud-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            margin-bottom: 10px;
-            flex-wrap: wrap;
-        }
-
-        .hud-target {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.84rem;
-            font-weight: 700;
-            color: var(--text);
-            text-transform: uppercase;
-        }
-
-        .hud-toggles {
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
-        }
-
-        .chip-btn {
-            background: rgba(255, 255, 255, 0.05);
-            color: var(--text-dim);
-            border: 1px solid var(--border);
-            padding: 4px 9px;
-            border-radius: 8px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.65rem;
-            cursor: pointer;
-            text-decoration: none;
-            transition: 0.2s;
-        }
-
-        .chip-btn.on, .chip-btn:hover {
-            border-color: var(--accent);
-            color: var(--accent);
-            background: rgba(34, 211, 238, 0.1);
-        }
-
-        .data-row {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 8px;
-            margin-bottom: 12px;
-        }
-
-        .data-box {
-            background: rgba(255, 255, 255, 0.03);
-            padding: 8px;
-            border-radius: 10px;
-            border: 1px solid rgba(255, 255, 255, 0.05);
-        }
-
-        .label {
-            font-size: 0.58rem;
-            color: var(--text-dim);
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
-            margin-bottom: 3px;
-        }
-
-        .value {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.82rem;
-            color: var(--accent);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .action-area {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            padding-top: 10px;
-            border-top: 1px solid var(--border);
-            flex-wrap: wrap;
-        }
-
-        .sync-time {
-            font-size: 0.68rem;
-            font-family: 'JetBrains Mono', monospace;
-            color: var(--success);
-        }
-
-        .sync-controls {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .interval-select {
-            background: rgba(255, 255, 255, 0.06);
-            color: var(--text);
-            border: 1px solid var(--border);
-            padding: 7px 8px;
-            border-radius: 10px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.7rem;
-            outline: none;
-        }
-
-        .interval-select option { background: #0f172a; color: #fff; }
-
-        .refresh-btn {
-            background: var(--accent);
-            color: #02161c;
-            border: none;
-            padding: 8px 14px;
-            border-radius: 10px;
-            font-weight: 700;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.72rem;
-            cursor: pointer;
-            text-transform: uppercase;
-            transition: 0.2s;
-        }
-
-        .refresh-btn:hover { filter: brightness(1.1); }
-
-        /* ===== FOOTER ===== */
-        footer {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            padding: 10px 0;
-            background: linear-gradient(to top, rgba(2, 6, 23, 0.96), transparent);
-            text-align: center;
-            z-index: 900;
-            pointer-events: none;
-        }
-
-        .footer-text {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.68rem;
-            color: var(--accent);
-            letter-spacing: 4px;
-            text-transform: uppercase;
-            opacity: 0.85;
-            text-shadow: 0 0 10px var(--accent);
-        }
-
-        /* ===== RADAR MARKER ===== */
-        .marker-wrap {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-
-        .marker-label {
-            position: absolute;
-            top: -24px;
-            background: rgba(2, 6, 23, 0.9);
-            border: 1px solid var(--pin-color, #22d3ee);
-            color: #fff;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.64rem;
-            font-weight: 700;
-            padding: 2px 7px;
-            border-radius: 6px;
-            white-space: nowrap;
-            letter-spacing: 0.8px;
-            text-transform: uppercase;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
-        }
-
-        .radar-pin {
-            width: 24px;
-            height: 24px;
-            background: rgba(34, 211, 238, 0.18);
-            border: 2px solid var(--pin-color, #22d3ee);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 0 16px var(--pin-color, #22d3ee);
-            position: relative;
-        }
-
-        .radar-pin.is-live::after {
-            content: "";
-            position: absolute;
-            inset: -6px;
-            border: 2px solid var(--pin-color, #22d3ee);
-            border-radius: 50%;
-            animation: ripple 1.8s ease-out infinite;
-        }
-
-        @keyframes ripple {
-            0% { transform: scale(0.75); opacity: 0.9; }
-            100% { transform: scale(1.7); opacity: 0; }
-        }
-
-        .radar-inner {
-            width: 8px;
-            height: 8px;
-            background: var(--pin-color, #22d3ee);
-            border-radius: 50%;
-        }
-
-        .leaflet-popup-content-wrapper {
-            background: var(--panel) !important;
-            color: #fff !important;
-            backdrop-filter: blur(12px);
-            border: 1px solid var(--border);
-            border-radius: 14px !important;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.74rem;
-        }
-        .leaflet-popup-tip { background: var(--panel-solid) !important; }
-
-        /* ===== LINK GENERATOR MODAL ===== */
-        .modal-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(2, 6, 23, 0.82);
-            backdrop-filter: blur(8px);
-            z-index: 2000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-        }
-
-        .modal-card {
-            background: #0b1222;
-            border: 1px solid rgba(0, 255, 157, 0.3);
-            border-radius: 20px;
-            padding: 22px;
-            width: 100%;
-            max-width: 440px;
-            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
-        }
-
-        .modal-head {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 14px;
-        }
-
-        .modal-head h3 {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.9rem;
-            color: var(--success);
-            letter-spacing: 1.5px;
-        }
-
-        .close-x {
-            background: none;
-            border: none;
-            color: var(--text-dim);
-            font-size: 1.3rem;
-            cursor: pointer;
-        }
-
-        .gen-input {
-            width: 100%;
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid var(--border);
-            color: #fff;
-            padding: 11px 12px;
-            border-radius: 10px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.85rem;
-            margin-bottom: 12px;
-            outline: none;
-        }
-
-        .gen-input:focus { border-color: var(--success); }
-
-        .generated-url-box {
-            background: rgba(0, 255, 157, 0.06);
-            border: 1px dashed rgba(0, 255, 157, 0.35);
-            border-radius: 10px;
-            padding: 10px 12px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.74rem;
-            color: var(--success);
-            word-break: break-all;
-            margin-bottom: 12px;
-        }
-
-        .modal-actions {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 8px;
-            margin-bottom: 14px;
-        }
-
-        .m-btn {
-            padding: 10px 8px;
-            border-radius: 10px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.7rem;
-            font-weight: 700;
-            cursor: pointer;
-            border: 1px solid var(--border);
-            background: rgba(255, 255, 255, 0.05);
-            color: #fff;
-            text-align: center;
-            text-decoration: none;
-        }
-
-        .m-btn.primary { background: var(--success); color: #021a0e; border: none; }
-        .m-btn.wa { background: rgba(37, 211, 102, 0.15); border-color: rgba(37, 211, 102, 0.45); color: #4ade80; }
-
-        .saved-links-list {
-            max-height: 130px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .saved-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            padding: 7px 10px;
-            border-radius: 8px;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.7rem;
-        }
-
-        .hidden { display: none !important; }
-
-        @media (max-width: 768px) {
-            .sidebar {
-                width: calc(100% - 32px);
-                bottom: 210px;
-            }
-            .data-row {
-                grid-template-columns: 1fr 1fr;
-            }
-            .hud-panel {
-                bottom: 42px;
-                padding: 12px;
-            }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no" />
+  <title>GARUD SPY | MAP</title>
+
+  <!-- Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Leaflet 1.9.4 -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bgDark: '#020617',
+            accentCyan: '#22d3ee',
+            liveGreen: '#10b981',
+            idleAmber: '#f59e0b',
+            offRose: '#f43f5e',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg: #020617;
+      --panel: rgba(10, 16, 30, 0.88);
+      --accent: #22d3ee;
+      --success: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --border: rgba(255, 255, 255, 0.1);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+    }
+
+    #map {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: var(--bg);
+    }
+
+    .glass-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Live indicator dot */
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--success);
+      border-radius: 50%;
+      box-shadow: 0 0 10px var(--success);
+      animation: blink 2s infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* Pulsing radar marker */
+    .radar-marker-wrap {
+      position: relative;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .radar-pulse {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      animation: radarRipple 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    .radar-pin {
+      position: relative;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    .radar-core {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .radar-label {
+      position: absolute;
+      top: -24px;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(2, 6, 23, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+      pointer-events: none;
+    }
+
+    @keyframes radarRipple {
+      0% { transform: scale(0.6); opacity: 0.85; }
+      100% { transform: scale(1.75); opacity: 0; }
+    }
+
+    /* Clean dark Leaflet popups */
+    .leaflet-popup-content-wrapper {
+      background: rgba(10, 16, 30, 0.96) !important;
+      color: #f1f5f9 !important;
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border) !important;
+      border-top: 2px solid var(--accent) !important;
+      border-radius: 14px !important;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75) !important;
+      padding: 0 !important;
+    }
+    .leaflet-popup-content {
+      margin: 0 !important;
+      min-width: 215px;
+    }
+    .leaflet-popup-tip {
+      background: rgba(10, 16, 30, 0.96) !important;
+    }
+    .leaflet-popup-close-button {
+      color: #94a3b8 !important;
+      top: 8px !important;
+      right: 10px !important;
+    }
+
+    /* Custom Select inside HUD */
+    .target-select {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+    .target-select:focus {
+      border-color: var(--accent);
+    }
+    .target-select option {
+      background: #0f172a;
+      color: #f8fafc;
+    }
+
+    .footer-glow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--accent);
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      opacity: 0.85;
+      text-shadow: 0 0 10px rgba(34, 211, 238, 0.65);
+    }
+  </style>
 </head>
-<body>
+<body class="select-none">
 
-    <div class="top-banner">
-        <div class="top-left">
-            <div class="status-pill">
-                <div class="live-dot" id="globalDot"></div>
-                <span id="globalStatus">GARUD SPY : 0 TARGETS</span>
-            </div>
-        </div>
-        <div class="top-right">
-            <button class="top-btn" onclick="toggleSidebar()">TARGETS (<span id="targetCountBtn">0</span>)</button>
-            <button class="top-btn accent" onclick="openLinkModal()">+ TARGET LINK</button>
-            <button class="top-btn" onclick="fitAllTargets()">FIT ALL</button>
-        </div>
+  <!-- Full-Screen Clean Satellite Map (No Sidebars, No Right Buttons, No Layer Control) -->
+  <div id="map"></div>
+
+  <!-- Minimal Top-Left Status Pill Only -->
+  <header class="fixed top-0 left-0 right-0 z-[1000] px-4 py-3.5 pointer-events-none bg-gradient-to-b from-bgDark/85 via-bgDark/30 to-transparent">
+    <div class="inline-flex items-center gap-2.5 glass-panel rounded-full px-3.5 py-2 pointer-events-auto">
+      <div id="globalDot" class="live-dot"></div>
+      <span id="globalStatus" class="font-mono text-[11px] sm:text-xs font-semibold tracking-wider text-slate-100">
+        SYSTEM_ACTIVE : CONNECTING
+      </span>
+    </div>
+  </header>
+
+  <!-- Centered Bottom Telemetry HUD -->
+  <section class="fixed bottom-11 left-1/2 -translate-x-1/2 w-[92%] max-w-[460px] z-[1000] glass-panel rounded-[22px] p-4 sm:p-5">
+    <!-- Target Switcher & Quick Links -->
+    <div class="flex items-center justify-between gap-2 mb-3">
+      <div class="flex items-center gap-2 min-w-0 flex-1">
+        <span id="hudDot" class="w-2.5 h-2.5 rounded-full bg-slate-500 flex-shrink-0"></span>
+        <select id="targetSelect" onchange="onTargetSelectChange(this.value)" class="target-select max-w-[165px] truncate">
+          <option value="">Awaiting Targets...</option>
+        </select>
+        <span id="hudBadge" class="px-2 py-0.5 rounded-full font-mono text-[9px] font-bold bg-white/10 text-slate-300 flex-shrink-0">
+          WAIT
+        </span>
+      </div>
+
+      <div class="flex items-center gap-1.5 flex-shrink-0">
+        <button id="followBtn" onclick="toggleFollow()"
+          class="px-2.5 py-1.5 rounded-lg bg-accentCyan/15 border border-accentCyan/40 font-mono text-[10px] font-semibold text-accentCyan transition active:scale-95">
+          FOLLOW
+        </button>
+        <a id="gmapsBtn" href="#" target="_blank" rel="noopener noreferrer"
+          class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 font-mono text-[10px] font-semibold text-slate-200 transition">
+          MAPS ↗
+        </a>
+      </div>
     </div>
 
-    <aside class="sidebar" id="sidebar">
-        <div class="sidebar-header">
-            <div class="sidebar-title-row">
-                <span class="sidebar-title">Tracked Units</span>
-                <span id="liveCountLabel" style="font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:var(--success);">0 LIVE</span>
-            </div>
-            <input type="text" class="search-input" id="searchTarget" placeholder="Search target name..." oninput="renderSidebar()">
-        </div>
-        <div class="target-list" id="targetList">
-            <div class="empty-state">Connecting to uplink...</div>
-        </div>
-    </aside>
-
-    <div id="map"></div>
-
-    <div class="hud-panel">
-        <div class="hud-header">
-            <div class="hud-target">
-                <span class="tc-swatch" id="hudSwatch" style="background: var(--accent);"></span>
-                <span id="hudTargetName">NO TARGET SELECTED</span>
-                <span class="badge offline" id="hudStatusBadge">WAIT</span>
-            </div>
-            <div class="hud-toggles">
-                <button class="chip-btn on" id="followBtn" onclick="toggleFollow()">FOLLOW: ON</button>
-                <button class="chip-btn on" id="trailBtn" onclick="toggleTrails()">TRAILS: ON</button>
-                <a class="chip-btn" id="gmapsLink" href="#" target="_blank" rel="noopener">GOOGLE MAPS ↗</a>
-            </div>
-        </div>
-
-        <div class="data-row">
-            <div class="data-box"><div class="label">Latitude</div><div class="value" id="latDisp">0.000000</div></div>
-            <div class="data-box"><div class="label">Longitude</div><div class="value" id="lngDisp">0.000000</div></div>
-            <div class="data-box"><div class="label">Accuracy</div><div class="value" id="accDisp">--</div></div>
-            <div class="data-box"><div class="label">Bat / Speed</div><div class="value" id="metaDisp">--</div></div>
-        </div>
-
-        <div class="action-area">
-            <div class="sync-time" id="syncMsg">Uplink connecting...</div>
-            <div class="sync-controls">
-                <select class="interval-select" id="intervalSelect" onchange="changeInterval()">
-                    <option value="5000">5s</option>
-                    <option value="10000" selected>10s</option>
-                    <option value="15000">15s</option>
-                    <option value="30000">30s</option>
-                </select>
-                <button class="refresh-btn" onclick="updateMap(true)">Sync Now</button>
-            </div>
-        </div>
+    <!-- Coordinates Grid -->
+    <div class="grid grid-cols-2 gap-2.5 mb-3">
+      <div class="bg-white/[0.03] border border-white/[0.06] rounded-xl p-2.5">
+        <div class="text-[10px] text-slate-400 uppercase tracking-widest mb-1">Latitude</div>
+        <div id="latDisp" class="font-mono text-sm sm:text-base font-semibold text-accentCyan">0.000000</div>
+      </div>
+      <div class="bg-white/[0.03] border border-white/[0.06] rounded-xl p-2.5">
+        <div class="text-[10px] text-slate-400 uppercase tracking-widest mb-1">Longitude</div>
+        <div id="lngDisp" class="font-mono text-sm sm:text-base font-semibold text-accentCyan">0.000000</div>
+      </div>
     </div>
 
-    <footer>
-        <div class="footer-text">DESIGNED BY JAIMIN PARMAR</div>
-    </footer>
-
-    <!-- TARGET LINK GENERATOR MODAL -->
-    <div class="modal-overlay hidden" id="linkModal">
-        <div class="modal-card">
-            <div class="modal-head">
-                <h3>GENERATE TARGET LINK</h3>
-                <button class="close-x" onclick="closeLinkModal()">&times;</button>
-            </div>
-            <div class="label" style="margin-bottom:6px;">Target Callsign / Name</div>
-            <input type="text" class="gen-input" id="newTargetInput" value="jems" placeholder="e.g. jems, rahul, bike1" oninput="updateGeneratedUrl()">
-            <div class="generated-url-box" id="generatedUrl">https://jemsx07.github.io/geoshare/?target=jems</div>
-            <div class="modal-actions">
-                <button class="m-btn primary" id="copyBtn" onclick="copyGeneratedLink()">COPY LINK</button>
-                <a class="m-btn wa" id="waShareBtn" href="#" target="_blank" rel="noopener">WHATSAPP</a>
-                <a class="m-btn" id="openLinkBtn" href="#" target="_blank" rel="noopener">OPEN ↗</a>
-            </div>
-            <div class="label" style="margin-bottom:6px;">Quick Target Links</div>
-            <div class="saved-links-list" id="savedLinksList"></div>
-        </div>
+    <!-- Footer Action Row -->
+    <div class="flex items-center justify-between gap-3 pt-3 border-t border-white/10">
+      <div class="min-w-0">
+        <div id="syncMsg" class="font-mono text-[11px] text-liveGreen truncate">Uplink connecting...</div>
+        <div id="metaMsg" class="font-mono text-[10px] text-slate-400 mt-0.5 truncate">ACC: -- • BAT: --</div>
+      </div>
+      <button onclick="updateMap(true)"
+        class="bg-accentCyan hover:brightness-110 text-[#021a0e] font-mono font-bold text-[11px] uppercase tracking-wider px-4 py-2.5 rounded-xl transition active:scale-95 flex-shrink-0">
+        Sync Now
+      </button>
     </div>
+  </section>
 
-    <script>
-        const API_URL = 'https://script.google.com/macros/s/AKfycbzHhjF-_78h2N3QiSAOGtF00GyUOWKxqLdkoAMp34xUMOT4VYjeJ56Ipp_ePglvLO5d/exec';
-        const GEOSHARE_BASE = 'https://jemsx07.github.io/geoshare/';
+  <!-- Subtle Brand Footer -->
+  <footer class="fixed bottom-0 left-0 w-full py-2.5 bg-gradient-to-t from-bgDark/95 via-bgDark/65 to-transparent text-center z-[900] pointer-events-none">
+    <div class="footer-glow">DESIGNED BY JAIMIN PARMAR</div>
+  </footer>
 
-        const COLOR_PALETTE = ['#00ff9d', '#22d3ee', '#f59e0b', '#f472b6', '#a78bfa', '#fb923c', '#38bdf8', '#a3e635'];
+  <script>
+    /*************************************************************************
+     * GARUD SPY | CLEAN MULTI-TARGET SATELLITE MAP
+     *************************************************************************/
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzHhjF-_78h2N3QiSAOGtF00GyUOWKxqLdkoAMp34xUMOT4VYjeJ56Ipp_ePglvLO5d/exec';
+    const POLL_MS = 10000;
+    const TARGET_COLORS = ['#22d3ee', '#10b981', '#a855f7', '#f59e0b', '#ec4899', '#38bdf8'];
 
-        // Map Layers
-        const satelliteMap = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 });
-        const darkMap = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 });
-        const streetMap = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 });
+    // Read optional ?target= from URL (e.g., ?target=jems) to auto-focus that target
+    const urlParams = new URLSearchParams(window.location.search);
+    const requestedTarget = (urlParams.get('target') || urlParams.get('id') || '').trim().toLowerCase();
 
-        const map = L.map('map', {
-            center: [23.0225, 72.5714],
-            zoom: 5,
-            layers: [satelliteMap],
-            zoomControl: true,
-            attributionControl: false
+    // Initialize clean Satellite Map (No layer control, no extra chrome)
+    const satelliteLayer = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 19 }
+    );
+
+    const map = L.map('map', {
+      center: [23.0225, 72.5714],
+      zoom: 5,
+      layers: [satelliteLayer],
+      zoomControl: false,
+      attributionControl: false,
+    });
+
+    // Keep Leaflet viewport dimensions synced
+    const mapEl = document.getElementById('map');
+    if (typeof ResizeObserver !== 'undefined' && mapEl) {
+      new ResizeObserver(() => map.invalidateSize(false)).observe(mapEl);
+    }
+    window.addEventListener('resize', () => map.invalidateSize(false));
+
+    // State Stores
+    const targets = new Map();      // key -> target data
+    const mapObjects = new Map();   // key -> { marker, circle, line }
+    const trailPaths = new Map();   // key -> [[lat, lng], ...]
+    const colorMap = new Map();     // key -> hex color
+
+    let selectedKey = null;
+    let followEnabled = true;
+    let hasInitialFit = false;
+
+    function isValidCoord(lat, lng) {
+      return Number.isFinite(lat) && Number.isFinite(lng) &&
+        lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180 &&
+        !(lat === 0 && lng === 0);
+    }
+
+    function getTargetColor(key) {
+      if (!colorMap.has(key)) {
+        colorMap.set(key, TARGET_COLORS[colorMap.size % TARGET_COLORS.length]);
+      }
+      return colorMap.get(key);
+    }
+
+    function getTargetStatus(isoTime) {
+      const ts = new Date(isoTime).getTime();
+      if (!Number.isFinite(ts)) return { key: 'offline', label: 'OFFLINE', color: '#f43f5e' };
+      const ageSec = (Date.now() - ts) / 1000;
+      if (ageSec <= 120) return { key: 'live', label: 'LIVE', color: '#10b981' };
+      if (ageSec <= 900) return { key: 'idle', label: 'IDLE', color: '#f59e0b' };
+      return { key: 'offline', label: 'OFFLINE', color: '#f43f5e' };
+    }
+
+    function formatIST(isoTime) {
+      const d = new Date(isoTime);
+      if (isNaN(d.getTime())) return 'Unknown';
+      return d.toLocaleString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true,
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function normalizeResponse(raw) {
+      let rows = [];
+      if (Array.isArray(raw)) {
+        rows = raw;
+      } else if (raw && Array.isArray(raw.targets)) {
+        rows = raw.targets;
+      } else if (raw && raw.lat !== undefined && raw.lng !== undefined) {
+        rows = [{ ...raw, target: raw.target || raw.id || 'PRIMARY' }];
+      } else if (raw && typeof raw === 'object') {
+        rows = Object.entries(raw).map(([k, v]) => ({ target: k, ...v }));
+      }
+
+      const list = [];
+      rows.forEach((item, idx) => {
+        if (!item) return;
+        const lat = parseFloat(item.lat ?? item.latitude);
+        const lng = parseFloat(item.lng ?? item.lon ?? item.longitude);
+        if (!isValidCoord(lat, lng)) return;
+
+        const name = String(item.target || item.id || `UNIT-${idx + 1}`).trim();
+        list.push({
+          key: name.toLowerCase(),
+          name,
+          lat,
+          lng,
+          accuracy: Number(item.accuracy || 0),
+          speed: Number(item.speed || 0),
+          battery: item.battery !== undefined && item.battery !== null && item.battery !== '' ? Number(item.battery) : null,
+          time: item.time || new Date().toISOString(),
+        });
+      });
+      return list;
+    }
+
+    function createPinIcon(t, status) {
+      const c = t.color;
+      const pulseHtml = status.key === 'live'
+        ? `<div class="radar-pulse" style="background:${c}33; border:1px solid ${c}aa;"></div>`
+        : '';
+
+      return L.divIcon({
+        className: 'custom-pin-icon',
+        html: `
+          <div class="radar-marker-wrap">
+            <div class="radar-label" style="color:${c}; border-color:${c}66;">
+              <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${status.color};margin-right:4px;"></span>${escapeHtml(t.name)}
+            </div>
+            ${pulseHtml}
+            <div class="radar-pin" style="background:${c}28; border:2px solid ${c}; box-shadow:0 0 16px ${c};">
+              <div class="radar-core" style="background:${c};"></div>
+            </div>
+          </div>
+        `,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+        popupAnchor: [0, -16],
+      });
+    }
+
+    function buildPopup(t, status) {
+      const gmaps = `https://www.google.com/maps?q=${t.lat},${t.lng}`;
+      return `
+        <div class="p-3.5 font-sans">
+          <div class="flex items-center justify-between gap-2 pr-4 mb-2">
+            <span class="font-mono text-xs font-bold uppercase" style="color:${t.color}">${escapeHtml(t.name)}</span>
+            <span class="px-2 py-0.5 rounded-full font-mono text-[9px] font-bold"
+              style="background:${status.color}22; color:${status.color};">${status.label}</span>
+          </div>
+          <div class="font-mono text-[11px] text-slate-300 space-y-1 mb-2.5">
+            <div>LAT: <span class="text-accentCyan">${t.lat.toFixed(6)}</span></div>
+            <div>LNG: <span class="text-accentCyan">${t.lng.toFixed(6)}</span></div>
+            <div>ACC: ${t.accuracy ? '±' + Math.round(t.accuracy) + ' m' : 'N/A'}${t.battery !== null ? ' • BAT: ' + t.battery + '%' : ''}</div>
+            <div class="text-[10px] text-slate-400">${formatIST(t.time)}</div>
+          </div>
+          <a href="${gmaps}" target="_blank" rel="noopener noreferrer"
+            class="block text-center py-1.5 rounded-lg bg-accentCyan/15 border border-accentCyan/40 text-accentCyan font-mono text-[10px] font-semibold">
+            OPEN GOOGLE MAPS ↗
+          </a>
+        </div>
+      `;
+    }
+
+    function safeMoveTo(lat, lng, zoom) {
+      if (!isValidCoord(lat, lng)) return;
+      map.invalidateSize(false);
+      const size = map.getSize();
+      const targetZoom = zoom || Math.max(map.getZoom(), 16);
+      if (size.x > 10 && size.y > 10) {
+        map.flyTo([lat, lng], targetZoom, { duration: 0.85 });
+      } else {
+        map.setView([lat, lng], targetZoom, { animate: false });
+      }
+    }
+
+    async function updateMap(isManual = false) {
+      if (isManual) {
+        document.getElementById('syncMsg').textContent = 'Syncing uplink...';
+      }
+
+      try {
+        const res = await fetch(API_URL + '?t=' + Date.now(), {
+          method: 'GET',
+          mode: 'cors',
+          credentials: 'omit',
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+
+        const raw = await res.json();
+        const items = normalizeResponse(raw);
+
+        if (items.length === 0) {
+          document.getElementById('globalStatus').textContent = 'SYSTEM_ACTIVE : 0 TARGETS';
+          document.getElementById('syncMsg').textContent = 'Awaiting target coordinates...';
+          document.getElementById('syncMsg').style.color = 'var(--amber)';
+          return;
+        }
+
+        let liveCount = 0;
+        items.forEach((item) => {
+          const color = getTargetColor(item.key);
+          const status = getTargetStatus(item.time);
+          if (status.key === 'live') liveCount++;
+
+          const t = { ...item, color };
+          targets.set(t.key, t);
+
+          // Track short movement trail
+          if (!trailPaths.has(t.key)) trailPaths.set(t.key, []);
+          const path = trailPaths.get(t.key);
+          const prev = path[path.length - 1];
+          if (!prev || Math.abs(prev[0] - t.lat) > 0.00001 || Math.abs(prev[1] - t.lng) > 0.00001) {
+            path.push([t.lat, t.lng]);
+            if (path.length > 50) path.shift();
+          }
+
+          let objs = mapObjects.get(t.key);
+          if (!objs) {
+            const marker = L.marker([t.lat, t.lng], { icon: createPinIcon(t, status) }).addTo(map);
+            marker.bindPopup(buildPopup(t, status));
+            marker.on('click', () => selectTarget(t.key, false));
+
+            const circle = L.circle([t.lat, t.lng], {
+              radius: Math.max(t.accuracy || 0, 0),
+              color: t.color,
+              weight: 1,
+              fillColor: t.color,
+              fillOpacity: 0.08,
+            }).addTo(map);
+
+            const line = L.polyline(path, {
+              color: t.color,
+              weight: 2.5,
+              opacity: 0.7,
+              dashArray: '6 5',
+            }).addTo(map);
+
+            mapObjects.set(t.key, { marker, circle, line });
+          } else {
+            objs.marker.setLatLng([t.lat, t.lng]);
+            objs.marker.setIcon(createPinIcon(t, status));
+            objs.marker.setPopupContent(buildPopup(t, status));
+            objs.circle.setLatLng([t.lat, t.lng]);
+            objs.circle.setRadius(Math.max(t.accuracy || 0, 0));
+            objs.line.setLatLngs(path);
+          }
         });
 
-        L.control.layers({
-            'Satellite': satelliteMap,
-            'Tactical Dark': darkMap,
-            'Street': streetMap
-        }).addTo(map);
-
-        // State
-        const targets = {};          // key -> { target, lat, lng, accuracy, speed, battery, time, color, status }
-        const markers = {};          // key -> L.marker
-        const accuracyCircles = {};  // key -> L.circle
-        const trailPaths = {};       // key -> [[lat, lng], ...]
-        const trailLines = {};       // key -> L.polyline
-
-        let selectedKey = null;
-        let followSelected = true;
-        let showTrails = true;
-        let hasInitialFit = false;
-        let pollTimer = null;
-
-        // Collapse sidebar by default on small phones
-        if (window.innerWidth <= 768) {
-            document.getElementById('sidebar').classList.add('collapsed');
+        // Select requested ?target= if found, else first available target
+        if (!selectedKey || !targets.has(selectedKey)) {
+          if (requestedTarget && targets.has(requestedTarget)) {
+            selectedKey = requestedTarget;
+          } else {
+            selectedKey = items[0].key;
+          }
         }
 
-        function getColorForTarget(name) {
-            let hash = 0;
-            for (let i = 0; i < name.length; i++) {
-                hash = name.charCodeAt(i) + ((hash << 5) - hash);
-            }
-            return COLOR_PALETTE[Math.abs(hash) % COLOR_PALETTE.length];
-        }
+        // Update top pill
+        document.getElementById('globalStatus').textContent =
+          `SYSTEM_ACTIVE : ${targets.size} TARGET${targets.size === 1 ? '' : 'S'} (${liveCount} LIVE)`;
 
-        function getStatus(isoTime) {
-            if (!isoTime) return 'offline';
-            const diffSec = (Date.now() - new Date(isoTime).getTime()) / 1000;
-            if (isNaN(diffSec)) return 'offline';
-            if (diffSec <= 120) return 'live';
-            if (diffSec <= 900) return 'idle';
-            return 'offline';
-        }
+        refreshTargetSelector();
+        updateHud();
 
-        function formatIST(isoTime) {
-            if (!isoTime) return 'Unknown';
-            const d = new Date(isoTime);
-            if (isNaN(d.getTime())) return String(isoTime);
-            return d.toLocaleString('en-IN', {
-                day: '2-digit',
-                month: 'short',
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-                hour12: true
-            });
-        }
-
-        function normalizeResponse(data) {
-            let list = [];
-            if (Array.isArray(data)) {
-                list = data;
-            } else if (data && Array.isArray(data.targets)) {
-                list = data.targets;
-            } else if (data && data.lat !== undefined && data.lng !== undefined) {
-                // Backwards compatibility with single-target response
-                list = [{
-                    target: data.target || 'PRIMARY',
-                    lat: data.lat,
-                    lng: data.lng,
-                    accuracy: data.accuracy || 0,
-                    speed: data.speed || 0,
-                    battery: data.battery ?? null,
-                    time: data.time || new Date().toISOString()
-                }];
-            } else if (data && typeof data === 'object') {
-                list = Object.entries(data).map(([k, v]) => ({ target: k, ...v }));
-            }
-
-            return list.filter(item => {
-                const lat = parseFloat(item.lat);
-                const lng = parseFloat(item.lng);
-                return !isNaN(lat) && !isNaN(lng) && !(lat === 0 && lng === 0);
-            }).map(item => ({
-                target: String(item.target || 'UNKNOWN').trim(),
-                lat: parseFloat(item.lat),
-                lng: parseFloat(item.lng),
-                accuracy: Number(item.accuracy || 0),
-                speed: Number(item.speed || 0),
-                battery: item.battery !== undefined && item.battery !== null && item.battery !== '' ? Number(item.battery) : null,
-                time: item.time || new Date().toISOString()
-            }));
-        }
-
-        function buildIcon(label, color, status) {
-            const liveClass = status === 'live' ? 'is-live' : '';
-            return L.divIcon({
-                className: 'radar-wrapper',
-                html: `
-                    <div class="marker-wrap" style="--pin-color:${color}">
-                        <div class="marker-label">${label}</div>
-                        <div class="radar-pin ${liveClass}">
-                            <div class="radar-inner"></div>
-                        </div>
-                    </div>
-                `,
-                iconSize: [24, 24],
-                iconAnchor: [12, 12]
-            });
-        }
-
-        async function updateMap(isManual = false) {
-            if (isManual) {
-                document.getElementById('syncMsg').innerText = 'Syncing uplink...';
-            }
-
-            try {
-                const res = await fetch(API_URL + '?t=' + Date.now(), {
-                    method: 'GET',
-                    mode: 'cors',
-                    credentials: 'omit'
-                });
-                const raw = await res.json();
-                const items = normalizeResponse(raw);
-
-                let liveCount = 0;
-
-                items.forEach(item => {
-                    const key = item.target.toLowerCase();
-                    const color = getColorForTarget(key);
-                    const status = getStatus(item.time);
-                    if (status === 'live') liveCount++;
-
-                    targets[key] = { ...item, key, color, status };
-                    const coords = [item.lat, item.lng];
-
-                    // Breadcrumb trail history
-                    if (!trailPaths[key]) trailPaths[key] = [];
-                    const path = trailPaths[key];
-                    const lastPt = path[path.length - 1];
-                    if (!lastPt || lastPt[0] !== coords[0] || lastPt[1] !== coords[1]) {
-                        path.push(coords);
-                        if (path.length > 60) path.shift();
-                    }
-
-                    if (trailLines[key]) {
-                        trailLines[key].setLatLngs(path);
-                        trailLines[key].setStyle({ opacity: showTrails ? 0.7 : 0 });
-                    } else {
-                        trailLines[key] = L.polyline(path, {
-                            color: color,
-                            weight: 3,
-                            dashArray: '6, 6',
-                            opacity: showTrails ? 0.7 : 0
-                        }).addTo(map);
-                    }
-
-                    // Marker
-                    const icon = buildIcon(item.target, color, status);
-                    const popupHtml = `
-                        <div style="min-width:170px;">
-                            <div style="color:${color};font-weight:700;font-size:0.86rem;margin-bottom:4px;">${item.target.toUpperCase()} (${status.toUpperCase()})</div>
-                            <div>LAT: ${item.lat.toFixed(6)}</div>
-                            <div>LNG: ${item.lng.toFixed(6)}</div>
-                            <div>ACC: ${item.accuracy ? '±' + Math.round(item.accuracy) + 'm' : 'N/A'}</div>
-                            ${item.battery !== null ? `<div>BAT: ${item.battery}%</div>` : ''}
-                            <div style="color:#94a3b8;margin-top:4px;">${formatIST(item.time)}</div>
-                            <a href="https://www.google.com/maps?q=${item.lat},${item.lng}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;color:#22d3ee;">Open in Google Maps ↗</a>
-                        </div>
-                    `;
-
-                    if (markers[key]) {
-                        markers[key].setLatLng(coords);
-                        markers[key].setIcon(icon);
-                        markers[key].setPopupContent(popupHtml);
-                    } else {
-                        const m = L.marker(coords, { icon }).addTo(map);
-                        m.bindPopup(popupHtml);
-                        m.on('click', () => selectTarget(key, false));
-                        markers[key] = m;
-                    }
-
-                    // Accuracy Circle
-                    if (accuracyCircles[key]) {
-                        accuracyCircles[key].setLatLng(coords);
-                        accuracyCircles[key].setRadius(item.accuracy || 0);
-                    } else {
-                        accuracyCircles[key] = L.circle(coords, {
-                            radius: item.accuracy || 0,
-                            color: color,
-                            weight: 1,
-                            fillColor: color,
-                            fillOpacity: 0.08
-                        }).addTo(map);
-                    }
-                });
-
-                const keys = Object.keys(targets);
-                document.getElementById('globalStatus').innerText = `GARUD SPY : ${keys.length} TARGET${keys.length === 1 ? '' : 'S'}`;
-                document.getElementById('targetCountBtn').innerText = keys.length;
-                document.getElementById('liveCountLabel').innerText = `${liveCount} LIVE`;
-
-                // Auto-select first target if none selected
-                if (!selectedKey && keys.length > 0) {
-                    selectedKey = keys[0];
-                }
-
-                renderSidebar();
-                updateHud();
-
-                if (!hasInitialFit && keys.length > 0) {
-                    hasInitialFit = true;
-                    fitAllTargets();
-                } else if (followSelected && selectedKey && targets[selectedKey]) {
-                    const t = targets[selectedKey];
-                    map.panTo([t.lat, t.lng], { animate: true });
-                }
-
-                const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
-                document.getElementById('syncMsg').innerText = 'SYNCED : ' + nowStr;
-                document.getElementById('syncMsg').style.color = 'var(--success)';
-            } catch (err) {
-                console.error('Uplink Error:', err);
-                document.getElementById('syncMsg').innerText = 'UPLINK_ERROR';
-                document.getElementById('syncMsg').style.color = 'var(--danger)';
-            }
-        }
-
-        function renderSidebar() {
-            const listEl = document.getElementById('targetList');
-            const q = document.getElementById('searchTarget').value.trim().toLowerCase();
-            const entries = Object.values(targets)
-                .filter(t => t.target.toLowerCase().includes(q))
-                .sort((a, b) => new Date(b.time) - new Date(a.time));
-
-            if (entries.length === 0) {
-                listEl.innerHTML = `<div class="empty-state">No targets found.<br>Click <b>+ TARGET LINK</b> to share a tracking link.</div>`;
-                return;
-            }
-
-            listEl.innerHTML = entries.map(t => `
-                <div class="target-card ${selectedKey === t.key ? 'active' : ''}" onclick="selectTarget('${t.key}', true)">
-                    <div class="tc-top">
-                        <div class="tc-name-wrap">
-                            <span class="tc-swatch" style="background:${t.color};box-shadow:0 0 8px ${t.color};"></span>
-                            <span class="tc-name">${t.target}</span>
-                        </div>
-                        <span class="badge ${t.status}">${t.status.toUpperCase()}</span>
-                    </div>
-                    <div class="tc-coords">${t.lat.toFixed(5)}, ${t.lng.toFixed(5)}</div>
-                    <div class="tc-meta">
-                        <span>${t.battery !== null ? 'BAT ' + t.battery + '%' : 'ACC ±' + Math.round(t.accuracy) + 'm'}</span>
-                        <span>${formatIST(t.time)}</span>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        function updateHud() {
-            const t = selectedKey ? targets[selectedKey] : null;
-            if (!t) return;
-
-            document.getElementById('hudSwatch').style.background = t.color;
-            document.getElementById('hudTargetName').innerText = t.target;
-
-            const badge = document.getElementById('hudStatusBadge');
-            badge.className = 'badge ' + t.status;
-            badge.innerText = t.status.toUpperCase();
-
-            document.getElementById('latDisp').innerText = t.lat.toFixed(6);
-            document.getElementById('lngDisp').innerText = t.lng.toFixed(6);
-            document.getElementById('accDisp').innerText = t.accuracy ? '±' + Math.round(t.accuracy) + ' m' : 'N/A';
-            document.getElementById('metaDisp').innerText = (t.battery !== null ? t.battery + '%' : '--') + ' / ' + (t.speed || 0) + ' km/h';
-            document.getElementById('gmapsLink').href = `https://www.google.com/maps?q=${t.lat},${t.lng}`;
-        }
-
-        function selectTarget(key, fly = true) {
-            if (!targets[key]) return;
-            selectedKey = key;
-            renderSidebar();
-            updateHud();
-            const t = targets[key];
-            if (fly) {
-                map.flyTo([t.lat, t.lng], Math.max(map.getZoom(), 16), { duration: 0.8 });
-            }
-            if (markers[key]) markers[key].openPopup();
-            if (window.innerWidth <= 768) {
-                document.getElementById('sidebar').classList.add('collapsed');
-            }
-        }
-
-        function fitAllTargets() {
-            const list = Object.values(targets);
-            if (list.length === 0) return;
-            if (list.length === 1) {
-                map.flyTo([list[0].lat, list[0].lng], 16, { duration: 0.8 });
-                return;
-            }
-            const bounds = L.latLngBounds(list.map(t => [t.lat, t.lng]));
+        // Initial camera focus or follow-lock
+        const active = targets.get(selectedKey);
+        if (!hasInitialFit) {
+          hasInitialFit = true;
+          if (requestedTarget && active) {
+            safeMoveTo(active.lat, active.lng, 17);
+          } else if (targets.size === 1 && active) {
+            safeMoveTo(active.lat, active.lng, 17);
+          } else {
+            const bounds = L.latLngBounds(Array.from(targets.values()).map((x) => [x.lat, x.lng]));
+            map.invalidateSize(false);
             map.fitBounds(bounds, { padding: [70, 70], maxZoom: 16 });
+          }
+        } else if (followEnabled && active) {
+          map.panTo([active.lat, active.lng], { animate: true });
         }
 
-        function toggleSidebar() {
-            document.getElementById('sidebar').classList.toggle('collapsed');
-        }
+        const timeLabel = new Date().toLocaleTimeString('en-IN', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: true,
+        });
+        document.getElementById('syncMsg').textContent = 'SYNCED : ' + timeLabel;
+        document.getElementById('syncMsg').style.color = 'var(--success)';
+      } catch (err) {
+        console.error('Uplink Error:', err);
+        document.getElementById('syncMsg').textContent = 'UPLINK_ERROR';
+        document.getElementById('syncMsg').style.color = 'var(--rose)';
+      }
+    }
 
-        function toggleFollow() {
-            followSelected = !followSelected;
-            const btn = document.getElementById('followBtn');
-            btn.classList.toggle('on', followSelected);
-            btn.innerText = 'FOLLOW: ' + (followSelected ? 'ON' : 'OFF');
-        }
+    function refreshTargetSelector() {
+      const sel = document.getElementById('targetSelect');
+      const list = Array.from(targets.values()).sort((a, b) => new Date(b.time) - new Date(a.time));
+      sel.innerHTML = list.map((t) => {
+        const st = getTargetStatus(t.time);
+        const dot = st.key === 'live' ? '●' : st.key === 'idle' ? '◐' : '○';
+        return `<option value="${escapeHtml(t.key)}" ${t.key === selectedKey ? 'selected' : ''}>${dot} ${escapeHtml(t.name.toUpperCase())}</option>`;
+      }).join('');
+    }
 
-        function toggleTrails() {
-            showTrails = !showTrails;
-            const btn = document.getElementById('trailBtn');
-            btn.classList.toggle('on', showTrails);
-            btn.innerText = 'TRAILS: ' + (showTrails ? 'ON' : 'OFF');
-            Object.values(trailLines).forEach(line => line.setStyle({ opacity: showTrails ? 0.7 : 0 }));
-        }
+    function updateHud() {
+      const t = selectedKey ? targets.get(selectedKey) : null;
+      if (!t) return;
 
-        function changeInterval() {
-            const ms = Number(document.getElementById('intervalSelect').value);
-            if (pollTimer) clearInterval(pollTimer);
-            pollTimer = setInterval(() => updateMap(false), ms);
-        }
+      const st = getTargetStatus(t.time);
+      const dot = document.getElementById('hudDot');
+      dot.style.background = st.color;
+      dot.style.boxShadow = `0 0 8px ${st.color}`;
 
-        // ===== LINK GENERATOR MODAL =====
-        function getSavedTargets() {
-            try {
-                return JSON.parse(localStorage.getItem('garud_saved_links') || '["jems"]');
-            } catch {
-                return ['jems'];
-            }
-        }
+      const badge = document.getElementById('hudBadge');
+      badge.textContent = st.label;
+      badge.style.background = st.color + '22';
+      badge.style.color = st.color;
 
-        function saveTargetName(name) {
-            const clean = name.trim();
-            if (!clean) return;
-            let list = getSavedTargets().filter(x => x.toLowerCase() !== clean.toLowerCase());
-            list.unshift(clean);
-            list = list.slice(0, 8);
-            localStorage.setItem('garud_saved_links', JSON.stringify(list));
-            renderSavedLinks();
-        }
+      document.getElementById('latDisp').textContent = t.lat.toFixed(6);
+      document.getElementById('lngDisp').textContent = t.lng.toFixed(6);
 
-        function updateGeneratedUrl() {
-            const val = document.getElementById('newTargetInput').value.trim() || 'jems';
-            const url = GEOSHARE_BASE + '?target=' + encodeURIComponent(val);
-            document.getElementById('generatedUrl').innerText = url;
-            document.getElementById('openLinkBtn').href = url;
-            document.getElementById('waShareBtn').href = 'https://wa.me/?text=' + encodeURIComponent(url);
-        }
+      const acc = t.accuracy ? `±${Math.round(t.accuracy)}m` : 'N/A';
+      const bat = t.battery !== null ? `${t.battery}%` : '--';
+      const spd = `${t.speed || 0} km/h`;
+      document.getElementById('metaMsg').textContent = `ACC: ${acc} • BAT: ${bat} • ${spd}`;
+      document.getElementById('gmapsBtn').href = `https://www.google.com/maps?q=${t.lat},${t.lng}`;
+    }
 
-        function copyGeneratedLink() {
-            const name = document.getElementById('newTargetInput').value.trim() || 'jems';
-            const url = document.getElementById('generatedUrl').innerText;
-            navigator.clipboard.writeText(url);
-            saveTargetName(name);
-            const btn = document.getElementById('copyBtn');
-            btn.innerText = 'COPIED!';
-            setTimeout(() => { btn.innerText = 'COPY LINK'; }, 1500);
-        }
+    function onTargetSelectChange(key) {
+      if (key && targets.has(key)) {
+        selectTarget(key, true);
+      }
+    }
 
-        function renderSavedLinks() {
-            const list = getSavedTargets();
-            document.getElementById('savedLinksList').innerHTML = list.map(name => {
-                const url = GEOSHARE_BASE + '?target=' + encodeURIComponent(name);
-                return `
-                    <div class="saved-item">
-                        <span style="color:#fff;">?target=<strong style="color:var(--success);">${name}</strong></span>
-                        <button class="chip-btn" onclick="navigator.clipboard.writeText('${url}');this.innerText='COPIED';setTimeout(()=>this.innerText='COPY',1200)">COPY</button>
-                    </div>
-                `;
-            }).join('');
-        }
+    function selectTarget(key, fly = true) {
+      if (!targets.has(key)) return;
+      selectedKey = key;
+      refreshTargetSelector();
+      updateHud();
 
-        function openLinkModal() {
-            updateGeneratedUrl();
-            renderSavedLinks();
-            document.getElementById('linkModal').classList.remove('hidden');
-        }
+      const t = targets.get(key);
+      if (fly) {
+        safeMoveTo(t.lat, t.lng, Math.max(map.getZoom(), 16));
+      }
+    }
 
-        function closeLinkModal() {
-            document.getElementById('linkModal').classList.add('hidden');
-        }
+    function toggleFollow() {
+      followEnabled = !followEnabled;
+      const btn = document.getElementById('followBtn');
+      if (followEnabled) {
+        btn.className = 'px-2.5 py-1.5 rounded-lg bg-accentCyan/15 border border-accentCyan/40 font-mono text-[10px] font-semibold text-accentCyan transition active:scale-95';
+        const active = selectedKey ? targets.get(selectedKey) : null;
+        if (active) map.panTo([active.lat, active.lng], { animate: true });
+      } else {
+        btn.className = 'px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 font-mono text-[10px] font-semibold text-slate-400 transition active:scale-95';
+      }
+    }
 
-        // Start polling
-        changeInterval();
-        updateMap(false);
-    </script>
+    // Start polling loop
+    setInterval(() => updateMap(false), POLL_MS);
+    window.addEventListener('load', () => updateMap(false));
+  </script>
 </body>
 </html>
