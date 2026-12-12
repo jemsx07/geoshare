@@ -2,59 +2,74 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
     <title>GARUD SPY | FIND ME</title>
 
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@300;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
 
     <style>
         :root {
             --neon-green: #00ff9d;
             --neon-blue: #00d4ff;
+            --danger: #f43f5e;
+            --amber: #f59e0b;
             --bg-dark: #05070a;
-            --glass: rgba(15, 23, 42, 0.8);
-            --border: rgba(0, 255, 157, 0.2);
+            --glass: rgba(15, 23, 42, 0.84);
+            --border: rgba(0, 255, 157, 0.22);
         }
+
+        * { box-sizing: border-box; }
 
         body {
             margin: 0;
             font-family: 'Space Grotesk', sans-serif;
             background-color: var(--bg-dark);
             color: #e2e8f0;
-            height: 100vh;
+            min-height: 100vh;
             overflow: hidden;
             display: flex;
             align-items: center;
             justify-content: center;
+            padding: 16px 16px 60px;
         }
 
         /* ===== CYBER BACKGROUND ===== */
         .grid-bg {
             position: fixed;
             inset: 0;
-            background-image: 
+            background-image:
                 linear-gradient(var(--border) 1px, transparent 1px),
                 linear-gradient(90deg, var(--border) 1px, transparent 1px);
-            background-size: 50px 50px;
-            mask-image: radial-gradient(circle at 50% 50%, black, transparent 80%);
-            opacity: 0.15;
+            background-size: 48px 48px;
+            mask-image: radial-gradient(circle at 50% 50%, black, transparent 82%);
+            opacity: 0.16;
             z-index: -1;
         }
 
         .glow-orb {
             position: fixed;
-            width: 400px;
-            height: 400px;
-            background: radial-gradient(circle, rgba(0, 255, 157, 0.1) 0%, transparent 70%);
-            top: -100px;
-            right: -100px;
+            width: 420px;
+            height: 420px;
+            background: radial-gradient(circle, rgba(0, 255, 157, 0.12) 0%, transparent 70%);
+            top: -120px;
+            right: -120px;
+            z-index: -1;
+        }
+
+        .glow-orb-2 {
+            position: fixed;
+            width: 360px;
+            height: 360px;
+            background: radial-gradient(circle, rgba(0, 212, 255, 0.08) 0%, transparent 70%);
+            bottom: -120px;
+            left: -120px;
             z-index: -1;
         }
 
         /* ===== MAIN CONTAINER ===== */
         .container {
-            width: 90%;
-            max-width: 400px;
+            width: 100%;
+            max-width: 410px;
             position: relative;
             z-index: 10;
         }
@@ -63,9 +78,9 @@
             background: var(--glass);
             border: 1px solid var(--border);
             border-radius: 24px;
-            padding: 30px;
-            backdrop-filter: blur(12px);
-            box-shadow: 0 0 40px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(0, 255, 157, 0.05);
+            padding: 28px 24px;
+            backdrop-filter: blur(14px);
+            box-shadow: 0 0 45px rgba(0, 0, 0, 0.65), inset 0 0 24px rgba(0, 255, 157, 0.05);
             text-align: center;
             position: relative;
             overflow: hidden;
@@ -74,16 +89,49 @@
         .hud-frame::before {
             content: "";
             position: absolute;
-            top: 0; left: 0; width: 100%; height: 4px;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
             background: linear-gradient(90deg, transparent, var(--neon-green), transparent);
+        }
+
+        .node-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: rgba(0, 255, 157, 0.08);
+            border: 1px solid rgba(0, 255, 157, 0.25);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            color: var(--neon-green);
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 18px;
+        }
+
+        .node-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--neon-green);
+            box-shadow: 0 0 10px var(--neon-green);
+            animation: pulseDot 1.8s infinite;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.35; transform: scale(0.8); }
         }
 
         /* ===== SCANNER ANIMATION ===== */
         .scanner-box {
             position: relative;
-            width: 120px;
-            height: 120px;
-            margin: 0 auto 20px;
+            width: 112px;
+            height: 112px;
+            margin: 0 auto 18px;
         }
 
         .radar-circle {
@@ -98,8 +146,21 @@
             inset: 0;
             background: conic-gradient(from 0deg, var(--neon-green) 0deg, transparent 90deg);
             border-radius: 50%;
-            opacity: 0.3;
+            opacity: 0.32;
             animation: rotate 3s linear infinite;
+            animation-play-state: paused;
+        }
+
+        .radar-core {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 8px;
+            height: 8px;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            background: var(--neon-green);
+            box-shadow: 0 0 12px var(--neon-green);
         }
 
         @keyframes rotate {
@@ -109,20 +170,30 @@
 
         /* ===== TYPOGRAPHY ===== */
         h1 {
-            font-size: 1.2rem;
+            font-size: 1.25rem;
             letter-spacing: 4px;
             text-transform: uppercase;
-            margin: 0 0 5px;
+            margin: 0 0 6px;
             color: var(--neon-green);
-            text-shadow: 0 0 10px rgba(0, 255, 157, 0.5);
+            text-shadow: 0 0 12px rgba(0, 255, 157, 0.45);
         }
 
         .status-label {
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.7rem;
-            color: #64748b;
-            margin-bottom: 25px;
+            font-size: 0.72rem;
+            color: #94a3b8;
             display: block;
+            margin-bottom: 4px;
+            letter-spacing: 1px;
+        }
+
+        .brand-sub {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.68rem;
+            color: #64748b;
+            display: block;
+            margin-bottom: 22px;
+            letter-spacing: 2px;
         }
 
         /* ===== DATA READOUTS ===== */
@@ -130,47 +201,68 @@
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 10px;
-            margin-bottom: 25px;
+            margin-bottom: 12px;
         }
 
         .data-card {
             background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            padding: 10px;
-            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 10px 8px;
+            border-radius: 10px;
+        }
+
+        .data-lbl {
+            display: block;
+            font-size: 0.6rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
         }
 
         .data-val {
             display: block;
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             color: var(--neon-blue);
+            font-weight: 600;
         }
 
-        .data-lbl {
-            font-size: 0.6rem;
-            color: #94a3b8;
-            text-transform: uppercase;
+        .uplink-box {
+            background: rgba(0, 255, 157, 0.04);
+            border: 1px solid rgba(0, 255, 157, 0.14);
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 18px;
+        }
+
+        #msg {
+            color: var(--neon-green);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.76rem;
+            margin-top: 3px;
         }
 
         /* ===== BUTTONS ===== */
         .btn-primary {
             background: var(--neon-green);
-            color: #000;
+            color: #02140c;
             border: none;
-            padding: 15px 30px;
-            border-radius: 8px;
+            padding: 14px 24px;
+            border-radius: 10px;
             font-weight: 700;
             font-family: 'JetBrains Mono', monospace;
+            font-size: 0.82rem;
+            letter-spacing: 1px;
             cursor: pointer;
             width: 100%;
-            transition: 0.3s;
-            box-shadow: 0 0 15px rgba(0, 255, 157, 0.3);
+            transition: 0.25s;
+            box-shadow: 0 0 18px rgba(0, 255, 157, 0.3);
         }
 
         .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 0 25px rgba(0, 255, 157, 0.5);
+            transform: translateY(-1px);
+            box-shadow: 0 0 26px rgba(0, 255, 157, 0.5);
         }
 
         .btn-secondary {
@@ -179,32 +271,56 @@
             border: 1px solid var(--neon-green);
             margin-top: 10px;
             width: 100%;
-            padding: 10px;
-            border-radius: 8px;
+            padding: 11px;
+            border-radius: 10px;
             cursor: pointer;
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.8rem;
+            font-size: 0.78rem;
+            letter-spacing: 1px;
+            transition: 0.2s;
         }
 
-        /* ===== FOOTER STYLING ===== */
+        .btn-secondary:hover {
+            background: rgba(0, 255, 157, 0.08);
+        }
+
+        .btn-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .btn-danger-outline {
+            background: transparent;
+            color: var(--danger);
+            border: 1px solid rgba(244, 63, 94, 0.5);
+            padding: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.74rem;
+        }
+
+        /* ===== FOOTER ===== */
         footer {
             position: fixed;
             bottom: 0;
             left: 0;
             width: 100%;
-            padding: 15px 0;
-            background: linear-gradient(to top, rgba(5,7,10,0.9), transparent);
+            padding: 14px 0;
+            background: linear-gradient(to top, rgba(5, 7, 10, 0.96), transparent);
             text-align: center;
             z-index: 20;
         }
 
         .footer-text {
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.75rem;
+            font-size: 0.72rem;
             color: var(--neon-green);
             text-transform: uppercase;
             letter-spacing: 3px;
-            opacity: 0.8;
+            opacity: 0.85;
             text-shadow: 0 0 8px rgba(0, 255, 157, 0.4);
         }
 
@@ -212,20 +328,24 @@
         .modal-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(0,0,0,0.85);
+            background: rgba(0, 0, 0, 0.86);
             backdrop-filter: blur(8px);
             display: flex;
             align-items: center;
             justify-content: center;
+            padding: 20px;
             z-index: 100;
         }
 
         .modal-box {
-            background: #111;
-            border: 1px solid #f43f5e;
-            padding: 30px;
-            border-radius: 12px;
+            background: #0b111e;
+            border: 1px solid var(--danger);
+            padding: 26px;
+            border-radius: 16px;
             text-align: center;
+            max-width: 340px;
+            width: 100%;
+            box-shadow: 0 0 35px rgba(244, 63, 94, 0.25);
         }
 
         .hidden { display: none !important; }
@@ -235,39 +355,60 @@
 
 <div class="grid-bg"></div>
 <div class="glow-orb"></div>
+<div class="glow-orb-2"></div>
 
 <div class="container">
     <div class="hud-frame">
+        <div class="node-badge">
+            <span class="node-dot" id="nodeDot"></span>
+            <span id="targetDisplay">NODE : LOADING</span>
+        </div>
+
         <div class="scanner-box">
             <div class="radar-circle"></div>
-            <div class="radar-circle" style="transform: scale(0.6)"></div>
+            <div class="radar-circle" style="transform: scale(0.62)"></div>
+            <div class="radar-circle" style="transform: scale(0.3)"></div>
             <div class="radar-sweep" id="sweep"></div>
+            <div class="radar-core"></div>
         </div>
 
         <h1>FIND ME</h1>
         <span class="status-label" id="pillText">STANDBY_MODE</span>
-  <span class="status-label" id="pillText">BY : GARUD SPY</span>
+        <span class="brand-sub">BY : GARUD SPY</span>
 
         <div id="statusArea" class="hidden">
             <div class="data-grid">
                 <div class="data-card">
                     <span class="data-lbl">Latitude</span>
-                    <span class="data-val" id="lat">0.0000</span>
+                    <span class="data-val" id="lat">0.00000</span>
                 </div>
                 <div class="data-card">
                     <span class="data-lbl">Longitude</span>
-                    <span class="data-val" id="lng">0.0000</span>
+                    <span class="data-val" id="lng">0.00000</span>
+                </div>
+                <div class="data-card">
+                    <span class="data-lbl">Accuracy</span>
+                    <span class="data-val" id="acc">-- m</span>
+                </div>
+                <div class="data-card">
+                    <span class="data-lbl">Battery / Speed</span>
+                    <span class="data-val" id="meta">--</span>
                 </div>
             </div>
-            
-            <div style="margin-bottom: 20px;">
+
+            <div class="uplink-box">
                 <span class="data-lbl">Uplink Status</span>
-                <div id="msg" style="color: var(--neon-green); font-family: 'JetBrains Mono'; font-size: 0.8rem;">Awaiting Data...</div>
+                <div id="msg">Awaiting GPS lock...</div>
             </div>
         </div>
 
         <button id="startBtn" class="btn-primary">INITIALIZE LINK</button>
         <button id="enableBtn" class="btn-secondary hidden">RE-AUTHORIZE SENSORS</button>
+
+        <div id="activeControls" class="btn-row hidden">
+            <button id="pingBtn" class="btn-secondary" style="margin-top:0;">PING NOW</button>
+            <button id="stopBtn" class="btn-danger-outline">DISCONNECT</button>
+        </div>
     </div>
 </div>
 
@@ -277,121 +418,248 @@
 
 <div id="locationPopup" class="modal-overlay hidden">
     <div class="modal-box">
-        <h3 style="color: #f43f5e; margin-top: 0;">SIGNAL BLOCKED</h3>
-        <p style="font-size: 0.8rem; color: #94a3b8;">Location permissions are required to sync with the central node.</p>
-        <button class="btn-primary" style="background: #f43f5e;" onclick="retrySync()">RETRY AUTH</button>
+        <h3 style="color: #f43f5e; margin: 0 0 10px; letter-spacing: 2px;">SIGNAL BLOCKED</h3>
+        <p style="font-size: 0.82rem; color: #94a3b8; line-height: 1.5; margin-bottom: 18px;">
+            Location permission is required to sync this device (<strong id="modalTargetName" style="color:#fff;"></strong>) with the central node.
+        </p>
+        <button class="btn-primary" style="background: #f43f5e; color: #fff;" onclick="retrySync()">RETRY AUTH</button>
     </div>
 </div>
 
 <script>
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzHhjF-_78h2N3QiSAOGtF00GyUOWKxqLdkoAMp34xUMOT4VYjeJ56Ipp_ePglvLO5d/exec';
 
+    // Resolve target ID from ?target=jems (falls back to saved local ID)
+    function resolveTargetId() {
+        const params = new URLSearchParams(window.location.search);
+        const raw = params.get('target') || params.get('id') || params.get('name');
+        if (raw && raw.trim()) {
+            const clean = raw.trim().slice(0, 32);
+            localStorage.setItem('garud_target_id', clean);
+            return clean;
+        }
+        let saved = localStorage.getItem('garud_target_id');
+        if (!saved) {
+            saved = 'UNIT-' + Math.floor(1000 + Math.random() * 9000);
+            localStorage.setItem('garud_target_id', saved);
+        }
+        return saved;
+    }
+
+    const TARGET_ID = resolveTargetId();
+
     const startBtn = document.getElementById('startBtn');
     const enableBtn = document.getElementById('enableBtn');
+    const activeControls = document.getElementById('activeControls');
+    const pingBtn = document.getElementById('pingBtn');
+    const stopBtn = document.getElementById('stopBtn');
     const statusArea = document.getElementById('statusArea');
     const locationPopup = document.getElementById('locationPopup');
     const msg = document.getElementById('msg');
     const latDisp = document.getElementById('lat');
     const lngDisp = document.getElementById('lng');
+    const accDisp = document.getElementById('acc');
+    const metaDisp = document.getElementById('meta');
     const pillText = document.getElementById('pillText');
     const sweep = document.getElementById('sweep');
+    const nodeDot = document.getElementById('nodeDot');
+
+    document.getElementById('targetDisplay').innerText = 'TARGET : ' + TARGET_ID.toUpperCase();
+    document.getElementById('modalTargetName').innerText = TARGET_ID.toUpperCase();
 
     let watchId = null;
     let wakeLock = null;
+    let heartbeatTimer = null;
+    let lastSentAt = 0;
+    let lastPos = null;
+    let batteryPct = null;
+
+    // Read battery level if browser supports Battery Status API
+    if (navigator.getBattery) {
+        navigator.getBattery().then((bat) => {
+            const updateBat = () => { batteryPct = Math.round(bat.level * 100); };
+            updateBat();
+            bat.addEventListener('levelchange', updateBat);
+        }).catch(() => {});
+    }
 
     async function checkPermissions() {
         if (!navigator.permissions) return;
         try {
-            const permission = await navigator.permissions.query({name:'geolocation'});
+            const permission = await navigator.permissions.query({ name: 'geolocation' });
             const updateUI = () => {
-                if (permission.state === "granted") {
-                    locationPopup.classList.add("hidden");
-                    enableBtn.classList.add("hidden");
-                    if (localStorage.getItem("isTracking") === "true") startTracking();
-                } else if (localStorage.getItem("isTracking") === "true") {
-                    enableBtn.classList.remove("hidden");
-                    pillText.innerText = "SYNC_PAUSED";
+                if (permission.state === 'granted') {
+                    locationPopup.classList.add('hidden');
+                    enableBtn.classList.add('hidden');
+                    if (localStorage.getItem('isTracking_' + TARGET_ID) === 'true') startTracking();
+                } else if (localStorage.getItem('isTracking_' + TARGET_ID) === 'true') {
+                    enableBtn.classList.remove('hidden');
+                    pillText.innerText = 'SYNC_PAUSED';
                     sweep.style.animationPlayState = 'paused';
                 }
             };
             updateUI();
             permission.onchange = updateUI;
-        } catch(e) {}
+        } catch (e) {}
     }
 
-    async function requestWakeLock(){
-        try { if('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch(e){}
+    async function requestWakeLock() {
+        try {
+            if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+                wakeLock = await navigator.wakeLock.request('screen');
+            }
+        } catch (e) {}
     }
 
-    function sendToSheet(pos){
-        locationPopup.classList.add("hidden");
-        enableBtn.classList.add("hidden");
-        
-        latDisp.innerText = pos.coords.latitude.toFixed(4);
-        lngDisp.innerText = pos.coords.longitude.toFixed(4);
-        pillText.innerText = "LINK_ACTIVE";
+    function sendToSheet(pos, force = false) {
+        lastPos = pos;
+        locationPopup.classList.add('hidden');
+        enableBtn.classList.add('hidden');
+
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const accuracy = Math.round(pos.coords.accuracy || 0);
+        const speedKmh = pos.coords.speed && pos.coords.speed > 0 ? Number((pos.coords.speed * 3.6).toFixed(1)) : 0;
+
+        latDisp.innerText = lat.toFixed(5);
+        lngDisp.innerText = lng.toFixed(5);
+        accDisp.innerText = '±' + accuracy + ' m';
+        metaDisp.innerText = (batteryPct !== null ? batteryPct + '%' : '--') + ' / ' + speedKmh + ' km/h';
+
+        pillText.innerText = 'LINK_ACTIVE';
+        pillText.style.color = 'var(--neon-green)';
+        nodeDot.style.background = 'var(--neon-green)';
         sweep.style.animationPlayState = 'running';
 
+        // Throttle uploads to max once every 5 seconds unless forced
+        const now = Date.now();
+        if (!force && (now - lastSentAt) < 5000) return;
+        lastSentAt = now;
+
         const payload = {
-            lat: pos.coords.latitude,
-            lng: pos.coords.longitude,
-            accuracy: pos.coords.accuracy
+            target: TARGET_ID,
+            lat: lat,
+            lng: lng,
+            accuracy: accuracy,
+            speed: speedKmh,
+            battery: batteryPct,
+            time: new Date().toISOString()
         };
 
         fetch(WEB_APP_URL, {
-            method:"POST",
-            mode:"no-cors",
-            body:JSON.stringify(payload)
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
         }).then(() => {
-            msg.innerText = "DATA_SENT: " + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            const t = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+            msg.style.color = 'var(--neon-green)';
+            msg.innerText = 'SYNCED [' + TARGET_ID.toUpperCase() + '] : ' + t;
         }).catch(() => {
-            msg.innerText = "CONNECTION_ERROR";
+            msg.style.color = 'var(--danger)';
+            msg.innerText = 'CONNECTION_ERROR — RETRYING';
         });
     }
 
-    function handleSyncError(err){
-        if(err.code === 1){
-            pillText.innerText = "AUTH_REQUIRED";
-            enableBtn.classList.remove("hidden");
-            locationPopup.classList.remove("hidden");
+    function handleSyncError(err) {
+        if (err.code === 1) {
+            pillText.innerText = 'AUTH_REQUIRED';
+            pillText.style.color = 'var(--danger)';
+            nodeDot.style.background = 'var(--danger)';
+            sweep.style.animationPlayState = 'paused';
+            enableBtn.classList.remove('hidden');
+            locationPopup.classList.remove('hidden');
         } else {
-            pillText.innerText = "SIGNAL_SEARCHING...";
+            pillText.innerText = 'SIGNAL_SEARCHING...';
+            pillText.style.color = 'var(--amber)';
         }
     }
 
-    async function startTracking(){
-        localStorage.setItem("isTracking", "true");
-        startBtn.classList.add("hidden");
-        statusArea.classList.remove("hidden");
-        
+    async function startTracking() {
+        if (!navigator.geolocation) {
+            msg.innerText = 'GEOLOCATION NOT SUPPORTED';
+            return;
+        }
+
+        localStorage.setItem('isTracking_' + TARGET_ID, 'true');
+        startBtn.classList.add('hidden');
+        statusArea.classList.remove('hidden');
+        activeControls.classList.remove('hidden');
+        pillText.innerText = 'ACQUIRING_FIX...';
+        sweep.style.animationPlayState = 'running';
+
         await requestWakeLock();
 
-        if(watchId) navigator.geolocation.clearWatch(watchId);
+        if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+        if (heartbeatTimer) clearInterval(heartbeatTimer);
 
-        watchId = navigator.geolocation.watchPosition(sendToSheet, handleSyncError, {
-            enableHighAccuracy: true,
-            maximumAge: 0,
-            timeout: 15000
-        });
+        watchId = navigator.geolocation.watchPosition(
+            (pos) => sendToSheet(pos, false),
+            handleSyncError,
+            { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+        );
+
+        // Heartbeat keeps target marked LIVE on the map even while stationary
+        heartbeatTimer = setInterval(() => {
+            navigator.geolocation.getCurrentPosition(
+                (pos) => sendToSheet(pos, true),
+                () => { if (lastPos) sendToSheet(lastPos, true); },
+                { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+            );
+        }, 15000);
+    }
+
+    function stopTracking() {
+        localStorage.removeItem('isTracking_' + TARGET_ID);
+        if (watchId !== null) {
+            navigator.geolocation.clearWatch(watchId);
+            watchId = null;
+        }
+        if (heartbeatTimer) {
+            clearInterval(heartbeatTimer);
+            heartbeatTimer = null;
+        }
+        if (wakeLock) {
+            wakeLock.release().catch(() => {});
+            wakeLock = null;
+        }
+        startBtn.classList.remove('hidden');
+        activeControls.classList.add('hidden');
+        enableBtn.classList.add('hidden');
+        sweep.style.animationPlayState = 'paused';
+        pillText.innerText = 'STANDBY_MODE';
+        pillText.style.color = '#94a3b8';
+        msg.innerText = 'Link terminated.';
     }
 
     function retrySync() {
-        locationPopup.classList.add("hidden");
+        locationPopup.classList.add('hidden');
         startTracking();
     }
 
+    startBtn.addEventListener('click', startTracking);
     enableBtn.addEventListener('click', startTracking);
-    startBtn.addEventListener("click", startTracking);
-
-    window.addEventListener("load", () => {
-        checkPermissions();
-        if(localStorage.getItem("isTracking") === "true") startTracking();
+    stopBtn.addEventListener('click', stopTracking);
+    pingBtn.addEventListener('click', () => {
+        msg.innerText = 'Pinging satellites...';
+        navigator.geolocation.getCurrentPosition(
+            (pos) => sendToSheet(pos, true),
+            handleSyncError,
+            { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+        );
     });
 
-    document.addEventListener("visibilitychange", async () => {
-        if(document.visibilityState === "visible"){
+    window.addEventListener('load', () => {
+        checkPermissions();
+        if (localStorage.getItem('isTracking_' + TARGET_ID) === 'true') {
+            startTracking();
+        }
+    });
+
+    document.addEventListener('visibilitychange', async () => {
+        if (document.visibilityState === 'visible') {
             await requestWakeLock();
-            checkPermissions(); 
+            checkPermissions();
         }
     });
 </script>
